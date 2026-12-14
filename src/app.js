@@ -1,5 +1,5 @@
 window.CURRENT_TAB_DIR = '';
-const DOCK_TOAST_ERR_IMG = 'assets/assistant/char_error.webp';
+const DOCK_TOAST_ERR_IMG = 'assets/assistant/d_error.webp';
 
 window.DockEvents = (() => {
   const listeners = {};

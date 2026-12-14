@@ -8,7 +8,7 @@ namespace HomeDockGlobal
     /// </summary>
     public enum AssistEmotion
     {
-        Attention
+        Attention,
         Error,
         QueenCatwalk,
         Update,
@@ -48,7 +48,7 @@ namespace HomeDockGlobal
 
         public static readonly List<AssistImageEntry> Registry = new()
         {
-            new AssistImageEntry(AssistEmotion.Attention, "attention", "d_attention.webp")
+            new AssistImageEntry(AssistEmotion.Attention, "attention", "d_attention.webp"),
             new AssistImageEntry(AssistEmotion.Error, "error", "d_error.webp"),
             new AssistImageEntry(AssistEmotion.QueenCatwalk, "queen_catwalk", "d_queen_catwalk.webp"),
             new AssistImageEntry(AssistEmotion.Update, "update", "d_update.webp"),

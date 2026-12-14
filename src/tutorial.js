@@ -4,9 +4,9 @@ const ASSISTANT_ASSETS_DIR = 'assets/assistant/';
 // Локальный словарь эмоций/артов персонажа (без зависимости от GitHub)
 const HELPER_ARTS = {
   default: `${ASSISTANT_ASSETS_DIR}char_default.webp`,
-  welcome: `${ASSISTANT_ASSETS_DIR}char_welcome.webp`,
-  update:  `${ASSISTANT_ASSETS_DIR}char_update.webp`,
-  error:   `${ASSISTANT_ASSETS_DIR}char_error.webp`,
+  welcome: `${ASSISTANT_ASSETS_DIR}d_welcome.webp`,
+  update:  `${ASSISTANT_ASSETS_DIR}d_update.webp`,
+  error:   `${ASSISTANT_ASSETS_DIR}d_error.webp`,
   work:    `${ASSISTANT_ASSETS_DIR}char_work.webp`
 };
 window.HELPER_ARTS = HELPER_ARTS;
