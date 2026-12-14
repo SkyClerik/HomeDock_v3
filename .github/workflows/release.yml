@@ -1,0 +1,30 @@
+name: Build Release Branch
+
+on:
+  push:
+    branches:
+      - main
+
+permissions:
+  contents: write
+
+jobs:
+  publish-release-branch:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout main
+        uses: actions/checkout@v4
+
+      - name: Prepare clean release folder
+        run: |
+          mkdir -p /tmp/release_build
+          cp -r src HomeDock BrowserBridge /tmp/release_build/
+
+      - name: Push to release branch
+        uses: peaceiris/actions-gh-pages@v4
+        with:
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+          publish_branch: release
+          publish_dir: /tmp/release_build
+          force_orphan: true
+          commit_message: "Auto-update release branch from main (${{ github.sha }})"
