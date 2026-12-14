@@ -8,6 +8,11 @@ namespace HomeDockGlobal
     /// </summary>
     public enum AssistEmotion
     {
+        Attention
+        Error,
+        QueenCatwalk,
+        Update,
+        Welcome,        
         Default,
         Happy,
         Hungry,
@@ -15,10 +20,6 @@ namespace HomeDockGlobal
         Sleep,
         Angry,
         Work,
-        Welcome,
-        Update,
-        Error,
-        Attention
     }
 
     /// <summary>
@@ -47,6 +48,11 @@ namespace HomeDockGlobal
 
         public static readonly List<AssistImageEntry> Registry = new()
         {
+            new AssistImageEntry(AssistEmotion.Attention, "attention", "d_attention.webp")
+            new AssistImageEntry(AssistEmotion.Error, "error", "d_error.webp"),
+            new AssistImageEntry(AssistEmotion.QueenCatwalk, "queen_catwalk", "d_queen_catwalk.webp"),
+            new AssistImageEntry(AssistEmotion.Update, "update", "d_update.webp"),
+            new AssistImageEntry(AssistEmotion.Welcome, "welcome", "d_welcome.webp"),
             new AssistImageEntry(AssistEmotion.Default, "default", "char_default.webp"),
             new AssistImageEntry(AssistEmotion.Happy, "happy", "char_happy.webp"),
             new AssistImageEntry(AssistEmotion.Hungry, "hungry", "char_hungry.webp"),
@@ -54,10 +60,6 @@ namespace HomeDockGlobal
             new AssistImageEntry(AssistEmotion.Sleep, "sleep", "char_sleep.webp"),
             new AssistImageEntry(AssistEmotion.Angry, "angry", "char_angry.webp"),
             new AssistImageEntry(AssistEmotion.Work, "work", "char_work.webp"),
-            new AssistImageEntry(AssistEmotion.Welcome, "welcome", "welcome.webp"),
-            new AssistImageEntry(AssistEmotion.Update, "update", "update.webp"),
-            new AssistImageEntry(AssistEmotion.Error, "error", "error.webp"),
-            new AssistImageEntry(AssistEmotion.Attention, "attention", "attention.webp")
         };
 
         /// <summary>

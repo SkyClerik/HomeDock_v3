@@ -1,12 +1,13 @@
 const HELPER_DIR = 'helper/';
+const ASSISTANT_ASSETS_DIR = 'assets/assistant/';
 
-// Словарь эмоций/артов персонажа
+// Локальный словарь эмоций/артов персонажа (без зависимости от GitHub)
 const HELPER_ARTS = {
-  default: 'https://raw.githubusercontent.com/SkyClerik/HomeDock/main/docs/default.webp',
-  welcome: 'https://raw.githubusercontent.com/SkyClerik/HomeDock/main/docs/welcome.webp',
-  update:  'https://raw.githubusercontent.com/SkyClerik/HomeDock/main/docs/update.webp',
-  error:   'https://raw.githubusercontent.com/SkyClerik/HomeDock/main/docs/error.webp',
-  work:    'https://raw.githubusercontent.com/SkyClerik/HomeDock/main/docs/attention.webp'
+  default: `${ASSISTANT_ASSETS_DIR}char_default.webp`,
+  welcome: `${ASSISTANT_ASSETS_DIR}char_welcome.webp`,
+  update:  `${ASSISTANT_ASSETS_DIR}char_update.webp`,
+  error:   `${ASSISTANT_ASSETS_DIR}char_error.webp`,
+  work:    `${ASSISTANT_ASSETS_DIR}char_work.webp`
 };
 window.HELPER_ARTS = HELPER_ARTS;
 
