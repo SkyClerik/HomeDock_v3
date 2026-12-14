@@ -303,7 +303,7 @@ namespace HomeDockLauncher
                     !string.Equals(_activeVersionDir, newDir, StringComparison.OrdinalIgnoreCase) &&
                     Directory.Exists(_activeVersionDir))
                 {
-                    try { Directory.Delete(_activeVersionDir, true); } catch { }
+                    MoveDirectoryToTrash(_activeVersionDir);
                 }
 
                 _activeVersionDir = newDir;
@@ -319,6 +319,40 @@ namespace HomeDockLauncher
                 PushStateToUi();
             }
         }
+
+        private static void MoveDirectoryToTrash(string dirPath)
+        {
+            try
+            {
+#if WINDOWS
+                Microsoft.VisualBasic.FileIO.FileSystem.DeleteDirectory(
+                    dirPath,
+                    Microsoft.VisualBasic.FileIO.UIOption.OnlyErrorDialogs,
+                    Microsoft.VisualBasic.FileIO.RecycleOption.SendToRecycleBin);
+#else
+                var psi = new ProcessStartInfo
+                {
+                    FileName = "gio",
+                    Arguments = $"trash \"{dirPath}\"",
+                    UseShellExecute = false,
+                    CreateNoWindow = true
+                };
+                using var proc = Process.Start(psi);
+                proc?.WaitForExit();
+
+                if (Directory.Exists(dirPath))
+                {
+                    string home = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
+                    string trashFiles = Path.Combine(home, ".local", "share", "Trash", "files");
+                    Directory.CreateDirectory(trashFiles);
+                    string dest = Path.Combine(trashFiles, $"{Path.GetFileName(dirPath)}_{DateTime.Now:yyyyMMdd_HHmmss}");
+                    Directory.Move(dirPath, dest);
+                }
+#endif
+            }
+            catch { }
+        }
+
 
         private static async Task ExitApplicationAsync()
         {

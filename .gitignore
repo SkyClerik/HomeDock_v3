@@ -1,9 +1,11 @@
 # Python
 __pycache__/
 
-# HomeDock backups
+# HomeDock backups & local runtime data
 **/backups/
 src/backups/
+src/tabs/
+Release_Build/
 
 # Visual Studio & .NET / C# build & publish artifacts
 .vs/
