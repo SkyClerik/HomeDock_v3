@@ -1,6 +1,6 @@
 
 
-# 🏠 SkyClerik Home DOCK v2
+# 🏠 SkyClerik Home DOCK v3
 
 ![Static Badge](https://img.shields.io/badge/Language-C%23-239120?style=flat&logoColor=white)
 ![Static Badge](https://img.shields.io/badge/Framework-.NET_8-512BD4?style=flat&logoColor=white)
@@ -43,13 +43,16 @@
 * **ОС Windows 10 / 11 (x64)**.
 
 ### Запуск
-1. Скачайте ZIP и распакуйте релиз в любую удобную папку.
+1. Скачайте ZIP архив кнопкой ниже из ветки release.
 
 <p align="center">
-  <img src="docs/blue_button.webp" alt="Шапка сайта" width="40%">
+  <a href="https://github.com/SkyClerik/HomeDock_v3/archive/refs/heads/release.zip">
+    <img src="https://img.shields.io/badge/Скачать_HomeDock_v3-ZIP_(release)-2ea44f?style=for-the-badge&logo=github
+" alt="Скачать HomeDock v3">
+  </a>
 </p>
 
-2. Запустите **`src/BrowserBridge.exe`**.
+2. Распакуйте в удобное для себя место. **`src/BrowserBridge.exe`**.
 3. Приложение свернется в системный трей, поднимет локальный сервер на `http://127.0.0.1:8080` и автоматически откроет стартовую страницу в браузере по умолчанию.
 4. Первым делом надо открыть "Управление вкладками" и создать вкладки из доступных шаблонов. Позже можно настроить имена и порядок в "МЕНЮ" вкладок
 
