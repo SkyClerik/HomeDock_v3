@@ -10,21 +10,24 @@ permissions:
 
 jobs:
   publish-release-branch:
-    runs-on: ubuntu-latest
+    runs-on: windows-latest
     steps:
       - name: Checkout main
         uses: actions/checkout@v4
 
       - name: Prepare clean release folder
+        shell: pwsh
         run: |
-          mkdir -p /tmp/release_build
-          cp -r src HomeDock BrowserBridge /tmp/release_build/
+          New-Item -ItemType Directory -Force -Path "release_out\Main\HomeDock", "release_out\Main\Save" | Out-Null
+          Copy-Item "HomeDock\HomeDock\publish_light\HomeDock.exe" "release_out\HomeDock.exe" -Force
+          Copy-Item "src\*" "release_out\Main\HomeDock\" -Recurse -Force -Exclude "Scripts.csproj","backups","tabs"
+          Copy-Item "BrowserBridge\BrowserBridge\publish_light\BrowserBridge.exe" "release_out\Main\HomeDock\BrowserBridge.exe" -Force
 
       - name: Push to release branch
         uses: peaceiris/actions-gh-pages@v4
         with:
           github_token: ${{ secrets.GITHUB_TOKEN }}
           publish_branch: release
-          publish_dir: /tmp/release_build
+          publish_dir: ./release_out
           force_orphan: true
           commit_message: "Auto-update release branch from main (${{ github.sha }})"

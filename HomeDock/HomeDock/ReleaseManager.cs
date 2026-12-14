@@ -373,7 +373,7 @@ namespace HomeDockLauncher
 
         private static string? FindProjectRoot(string dir, int depth = 0)
         {
-            if (depth > 3 || !Directory.Exists(dir)) return null;
+            if (depth > 5 || !Directory.Exists(dir)) return null;
             if (File.Exists(Path.Combine(dir, "index.html")) && File.Exists(Path.Combine(dir, "manifest.json")))
                 return dir;
 
