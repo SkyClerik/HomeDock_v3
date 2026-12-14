@@ -1,0 +1,12 @@
+{
+  "theme": "styles-twitch.css",
+  "lastSeenVersion": "2.2.0",
+  "server": {
+    "host": "127.0.0.1",
+    "port": 8080
+  },
+  "launcher": {
+    "windowMode": "TrayOnly",
+    "customSavePath": ""
+  }
+}

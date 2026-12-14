@@ -1,0 +1,164 @@
+﻿<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="utf-8">
+    <style>
+        body {
+            margin: 0;
+            padding: 18px;
+            background: #14161b;
+            color: #e2e8f0;
+            font-family: system-ui, sans-serif;
+            user-select: none;
+        }
+
+        h2 {
+            margin: 0 0 4px 0;
+            font-size: 18px;
+            color: #fff;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .badge {
+            font-size: 12px;
+            padding: 2px 8px;
+            border-radius: 6px;
+            background: #2563eb;
+        }
+
+        .box {
+            background: #1e2128;
+            border: 1px solid #2d323e;
+            border-radius: 10px;
+            padding: 12px;
+            margin-top: 12px;
+        }
+
+        .status {
+            font-size: 13px;
+            color: #94a3b8;
+            margin-top: 4px;
+        }
+
+        .grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 8px;
+            margin-top: 12px;
+        }
+
+        button {
+            padding: 9px 12px;
+            border: none;
+            border-radius: 8px;
+            background: #2b303c;
+            color: #fff;
+            font-size: 13px;
+            cursor: pointer;
+            transition: 0.15s;
+        }
+
+            button:hover {
+                background: #3a4152;
+            }
+
+            button.primary {
+                background: #2563eb;
+            }
+
+                button.primary:hover {
+                    background: #1d4ed8;
+                }
+
+            button.danger {
+                background: #991b1b;
+            }
+
+                button.danger:hover {
+                    background: #7f1d1d;
+                }
+
+        label {
+            display: block;
+            font-size: 12px;
+            color: #94a3b8;
+            margin-bottom: 4px;
+            margin-top: 8px;
+        }
+
+        select, input {
+            width: 100%;
+            box-sizing: border-box;
+            padding: 7px 9px;
+            border-radius: 6px;
+            border: 1px solid #333947;
+            background: #14161b;
+            color: #fff;
+            font-size: 12.5px;
+        }
+    </style>
+</head>
+<body>
+    <h2><span>🏠 Home DOCK</span> <span class="badge" id="ver">...</span></h2>
+    <div class="status" id="srv-status">Запуск...</div>
+
+    <div class="box">
+        <div style="font-size: 13px; font-weight: 600;" id="upd-info">Проверка обновлений...</div>
+        <div class="grid">
+            <button type="button" onclick="send('check_update')">🔄 Проверить обновления</button>
+            <button type="button" class="primary" id="btn-install" style="display: none;" onclick="send('install_update')">⬇️ Установить</button>
+            <button type="button" onclick="send('restart_server')">🔁 Перезагрузить сервер</button>
+            <button type="button" id="btn-toggle" onclick="send('toggle_server')">⏹ Остановить сервер</button>
+            <button type="button" onclick="send('open_browser')">🌐 Открыть в браузере</button>
+            <button type="button" class="danger" onclick="send('exit')">🚪 Выход</button>
+        </div>
+    </div>
+
+    <div class="box">
+        <label for="win-mode">Режим отображения лаунчера</label>
+        <select id="win-mode">
+            <option value="TrayAndTaskbar">И значок на панели, и трей</option>
+            <option value="TrayOnly">Только трей</option>
+            <option value="TaskbarOnly">Только значок на панели</option>
+        </select>
+
+        <label for="save-path">Путь к папке Save (пусто = Main/Save)</label>
+        <input type="text" id="save-path" placeholder="Например: D:\Cloud\HomeDock_Save">
+
+        <button type="button" style="margin-top: 10px; width: 100%;" onclick="saveCfg()">💾 Сохранить настройки</button>
+    </div>
+
+    <script>
+        let initialized = false;
+
+        function send(cmd, extra = {}) {
+            window.external.sendMessage(JSON.stringify({ cmd, ...extra }));
+        }
+
+        function saveCfg() {
+            send('save_settings', {
+                windowMode: document.getElementById('win-mode').value,
+                savePath: document.getElementById('save-path').value
+            });
+        }
+
+        window.external.receiveMessage(raw => {
+            const s = JSON.parse(raw);
+            document.getElementById('ver').textContent = s.version;
+            document.getElementById('srv-status').textContent = s.status;
+            document.getElementById('upd-info').textContent = s.updateInfo;
+            document.getElementById('btn-install').style.display = s.hasUpdate ? 'block' : 'none';
+            document.getElementById('btn-toggle').textContent = s.isRunning ? '⏹ Остановить сервер' : '▶️ Запустить сервер';
+            if (!initialized) {
+                document.getElementById('win-mode').value = s.windowMode;
+                document.getElementById('save-path').value = s.savePath || '';
+                initialized = true;
+            }
+        });
+
+        send('init');
+    </script>
+</body>
+</html>

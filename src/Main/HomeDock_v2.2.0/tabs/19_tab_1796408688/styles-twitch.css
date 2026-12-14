@@ -1,0 +1,289 @@
+/* === Twitch Tab Theme === */
+
+:root {
+  --twitch-bg: #0e0e10;
+  --twitch-panel: #18181b;
+  --twitch-surface: #1f1f23;
+  --twitch-surface-hover: #26262b;
+  --twitch-purple: #9146ff;
+  --twitch-purple-hover: #772ce8;
+  --twitch-purple-active: #5c16c5;
+  --twitch-text: #efeff1;
+  --twitch-text-muted: #adadb8;
+  --twitch-border: rgba(255, 255, 255, 0.08);
+  --twitch-border-strong: rgba(255, 255, 255, 0.16);
+  --twitch-radius: 4px;
+  --twitch-radius-lg: 8px;
+  --twitch-transition: 140ms ease;
+}
+
+.links-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 16px;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.btn-add-card {
+  padding: 8px 16px;
+  border-radius: var(--twitch-radius);
+  border: 1px solid transparent;
+  background: var(--twitch-purple);
+  color: #ffffff;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  cursor: pointer;
+  transition: background var(--twitch-transition), box-shadow var(--twitch-transition);
+}
+
+.btn-add-card:hover {
+  background: var(--twitch-purple-hover);
+}
+
+.btn-add-card:active {
+  background: var(--twitch-purple-active);
+}
+
+.btn-add-card:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 2px rgba(145, 70, 255, 0.4);
+}
+
+.cat-block {
+  border: 1px solid var(--twitch-border);
+  border-radius: var(--twitch-radius-lg);
+  background: var(--twitch-panel);
+  margin-bottom: 14px;
+  overflow: hidden;
+  transition: border-color var(--twitch-transition), box-shadow var(--twitch-transition);
+}
+
+/* Подсветка всей категории, когда над ней проносят карточку */
+.cat-block.drag-over-cat {
+  border-color: var(--twitch-purple);
+  box-shadow: 0 0 0 1px rgba(145, 70, 255, 0.35);
+}
+
+.cat-header {
+  padding: 11px 16px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  user-select: none;
+  background: transparent;
+  transition: background var(--twitch-transition);
+}
+
+.cat-header:hover {
+  background: var(--twitch-surface);
+}
+
+.cat-name {
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  color: var(--twitch-text);
+}
+
+.cat-count {
+  font-size: 11px;
+  color: var(--twitch-text-muted);
+  margin-top: 2px;
+}
+
+.cat-body {
+  padding: 14px 16px;
+  border-top: 1px solid var(--twitch-border);
+}
+
+.cat-block.collapsed .cat-body {
+  display: none;
+}
+
+/* Стили для Drag & Drop карточек */
+.card-item[draggable="true"] {
+  cursor: grab;
+}
+
+.card-item.dragging {
+  opacity: 0.45;
+  transform: scale(0.98);
+  cursor: grabbing;
+  border: 1px dashed var(--twitch-purple) !important;
+}
+
+.card-item.drag-over-before {
+  box-shadow: -3px 0 0 0 var(--twitch-purple) !important;
+}
+
+.card-item.drag-over-after {
+  box-shadow: 3px 0 0 0 var(--twitch-purple) !important;
+}
+
+.drag-handle {
+  position: absolute;
+  top: 6px;
+  left: 6px;
+  padding: 3px 6px;
+  border-radius: var(--twitch-radius);
+  background: rgba(31, 31, 35, 0.95);
+  border: 1px solid var(--twitch-border-strong);
+  color: var(--twitch-text-muted);
+  font-size: 11px;
+  line-height: 1;
+  opacity: 0;
+  cursor: grab;
+  transition: opacity var(--twitch-transition), color var(--twitch-transition), background var(--twitch-transition);
+  z-index: 5;
+  user-select: none;
+}
+
+.card:hover .drag-handle {
+  opacity: 1;
+}
+
+.drag-handle:hover {
+  color: #ffffff;
+  background: var(--twitch-purple);
+  border-color: transparent;
+}
+
+.card-desc {
+  font-size: 11.5px;
+  line-height: 1.45;
+  color: var(--twitch-text-muted);
+  margin: 4px 0;
+  word-break: break-word;
+}
+
+.card-actions {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  display: flex;
+  gap: 5px;
+  opacity: 0;
+  transition: opacity var(--twitch-transition);
+  z-index: 5;
+}
+
+.card:hover .card-actions {
+  opacity: 1;
+}
+
+.card-act-btn {
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  border: 1px solid var(--twitch-border-strong);
+  background: rgba(31, 31, 35, 0.95);
+  color: var(--twitch-text);
+  font-size: 11.5px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: background var(--twitch-transition), border-color var(--twitch-transition), color var(--twitch-transition);
+}
+
+.card-act-btn:hover {
+  border-color: transparent;
+  background: var(--twitch-purple);
+  color: #ffffff;
+}
+
+.card-act-btn:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 2px rgba(145, 70, 255, 0.4);
+}
+
+.dock-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.75);
+  backdrop-filter: blur(6px);
+  display: none;
+  align-items: center;
+  justify-content: center;
+  z-index: 9999;
+}
+
+.dock-modal-backdrop.open {
+  display: flex;
+}
+
+.dock-modal {
+  width: 460px;
+  max-width: 92vw;
+  background: var(--twitch-surface);
+  border: 1px solid var(--twitch-border);
+  border-radius: var(--twitch-radius-lg);
+  padding: 20px;
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.6);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.dock-modal h3 {
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  color: var(--twitch-text);
+  text-align: center;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--twitch-border);
+  margin-bottom: 4px;
+}
+
+.form-row-2 {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.form-group {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.form-group label {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--twitch-text-muted);
+  letter-spacing: 0.02em;
+}
+
+.form-group input,
+.form-group textarea {
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  background: var(--twitch-bg);
+  border: 1px solid var(--twitch-border-strong);
+  border-radius: var(--twitch-radius);
+  padding: 8px 11px;
+  color: var(--twitch-text);
+  font-family: inherit;
+  font-size: 13px;
+  outline: none;
+  transition: border-color var(--twitch-transition), box-shadow var(--twitch-transition);
+}
+
+.form-group input:focus,
+.form-group textarea:focus {
+  border-color: var(--twitch-purple);
+  box-shadow: 0 0 0 2px rgba(145, 70, 255, 0.22);
+}
+
+.modal-footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 8px;
+}

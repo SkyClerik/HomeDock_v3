@@ -1,0 +1,30 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+	<PropertyGroup>
+		<OutputType>WinExe</OutputType>
+		<TargetFramework>net8.0-windows</TargetFramework>
+		<AssemblyName>HomeDock</AssemblyName>
+		<RootNamespace>HomeDockLauncher</RootNamespace>
+		<Nullable>enable</Nullable>
+		<ImplicitUsings>enable</ImplicitUsings>
+		<UseWindowsForms>true</UseWindowsForms>
+		<ApplicationIcon>home.ico</ApplicationIcon>
+		<PublishSingleFile>true</PublishSingleFile>
+		<IncludeNativeLibrariesForSelfExtract>true</IncludeNativeLibrariesForSelfExtract>
+		<EnableCompressionInSingleFile>true</EnableCompressionInSingleFile>
+	</PropertyGroup>
+
+	<ItemGroup>
+		<Reference Include="Photino.NET">
+			<HintPath>$(MSBuildProjectDirectory)\Libs\Photino.NET.dll</HintPath>
+			<Private>true</Private>
+		</Reference>
+		<None Include="$(MSBuildProjectDirectory)\Libs\Photino.Native.dll">
+			<CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+			<Link>Photino.Native.dll</Link>
+		</None>
+		<EmbeddedResource Include="home.ico" />
+		<EmbeddedResource Include="launcher.html" />
+	</ItemGroup>
+
+</Project>

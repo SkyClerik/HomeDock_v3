@@ -1,0 +1,434 @@
+/* === Genshin Impact Soft Launcher Tab Theme === */
+
+.soft-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 16px;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.btn-add-soft {
+  padding: 8px 18px;
+  border-radius: 999px;
+  border: 1px solid #d3bc8e;
+  background: linear-gradient(180deg, #f3e5c8 0%, #dcc59a 100%);
+  color: #3b4255;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  cursor: pointer;
+  box-shadow: 0 2px 10px rgba(211, 188, 142, 0.25), inset 0 1px 0 rgba(255, 255, 255, 0.7);
+  transition: all 160ms ease-out;
+}
+
+.btn-add-soft:hover {
+  background: linear-gradient(180deg, #fff6e0 0%, #e8d3a8 100%);
+  border-color: #fff2d6;
+  box-shadow: 0 0 16px rgba(235, 211, 160, 0.55);
+  transform: translateY(-1px);
+}
+
+.soft-cat-block {
+  border: 1px solid rgba(211, 188, 142, 0.35);
+  border-radius: 12px;
+  background: rgba(28, 33, 48, 0.85);
+  backdrop-filter: blur(8px);
+  margin-bottom: 14px;
+  overflow: hidden;
+  box-shadow: 0 6px 20px rgba(14, 17, 26, 0.45);
+  transition: border-color 150ms ease, box-shadow 150ms ease;
+}
+
+.soft-cat-block.drag-over-cat {
+  border-color: #6fe3e1;
+  box-shadow: 0 0 18px rgba(111, 227, 225, 0.35);
+}
+
+.soft-cat-header {
+  padding: 11px 18px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  user-select: none;
+  background: linear-gradient(90deg, rgba(211, 188, 142, 0.14) 0%, rgba(36, 42, 60, 0.75) 100%);
+  transition: background 150ms;
+}
+
+.soft-cat-header:hover {
+  background: linear-gradient(90deg, rgba(211, 188, 142, 0.24) 0%, rgba(44, 52, 74, 0.85) 100%);
+}
+
+.soft-cat-name {
+  font-size: 13.5px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.07em;
+  color: #ece5d8;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.4);
+}
+
+.soft-cat-count {
+  font-size: 11px;
+  color: #d3bc8e;
+  margin-top: 2px;
+}
+
+.soft-cat-body {
+  padding: 14px 18px;
+  border-top: 1px solid rgba(211, 188, 142, 0.22);
+}
+
+.soft-cat-block.collapsed .soft-cat-body {
+  display: none;
+}
+
+.soft-desc {
+  font-size: 11.5px;
+  line-height: 1.45;
+  color: #cbd2e0;
+  margin: 4px 0;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+
+/* Нижняя панель карточки: строго колонкой (сначала тег, снизу кнопки) */
+.soft-card-footer {
+  margin-top: auto;
+  padding-top: 8px;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+/* Блок кнопок занимает всю доступную ширину под тегом */
+.soft-card-btns {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.soft-card-btns .soft-btn-action {
+  flex: 1 1 auto;
+  justify-content: center;
+}
+
+.soft-btn-action {
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 1px solid rgba(211, 188, 142, 0.4);
+  background: rgba(24, 29, 43, 0.9);
+  color: #ece5d8;
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  transition: all 140ms ease;
+}
+
+.soft-btn-action:hover {
+  border-color: #6fe3e1;
+  background: rgba(111, 227, 225, 0.16);
+  color: #ffffff;
+  box-shadow: 0 0 10px rgba(111, 227, 225, 0.28);
+}
+
+.soft-btn-action.run {
+  border-color: #d3bc8e;
+  background: linear-gradient(180deg, rgba(243, 229, 200, 0.22) 0%, rgba(211, 188, 142, 0.15) 100%);
+  color: #f3e5c8;
+  font-weight: 700;
+}
+
+.soft-btn-action.run:hover {
+  background: linear-gradient(180deg, #f3e5c8 0%, #dcc59a 100%);
+  border-color: #fff2d6;
+  color: #3b4255;
+  box-shadow: 0 0 12px rgba(235, 211, 160, 0.5);
+}
+
+/* Кнопки редактирования/удаления в углу карточки */
+.soft-card-actions {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  display: flex;
+  gap: 5px;
+  opacity: 0;
+  transition: opacity 150ms ease;
+  z-index: 5;
+}
+
+.card:hover .soft-card-actions {
+  opacity: 1;
+}
+
+.soft-act-btn {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  border: 1px solid rgba(211, 188, 142, 0.45);
+  background: rgba(28, 33, 48, 0.92);
+  color: #ece5d8;
+  font-size: 11.5px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 140ms ease;
+}
+
+.soft-act-btn:hover {
+  border-color: #ece5d8;
+  background: #d3bc8e;
+  color: #2c3244;
+  box-shadow: 0 0 10px rgba(211, 188, 142, 0.5);
+}
+
+/* Модальные окна */
+.soft-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(16, 20, 30, 0.78);
+  backdrop-filter: blur(6px);
+  display: none;
+  align-items: center;
+  justify-content: center;
+  z-index: 9999;
+  padding: 16px;
+}
+
+.soft-modal-backdrop.open {
+  display: flex;
+}
+
+.soft-modal {
+  width: 640px;
+  max-width: 96vw;
+  max-height: 92vh;
+  overflow-y: auto;
+  background: linear-gradient(180deg, #252b3d 0%, #1c2130 100%);
+  border: 1.5px solid #d3bc8e;
+  border-radius: 16px;
+  padding: 22px;
+  box-shadow: 0 24px 60px rgba(10, 12, 20, 0.85), inset 0 0 0 1px rgba(236, 229, 216, 0.15);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.soft-modal h3 {
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  color: #d3bc8e;
+  text-align: center;
+  padding-bottom: 6px;
+  border-bottom: 1px solid rgba(211, 188, 142, 0.25);
+  margin-bottom: 2px;
+}
+
+.form-row-2 {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+.form-row-3 {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr;
+  gap: 12px;
+}
+
+.form-group {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.form-group label {
+  font-size: 11px;
+  font-weight: 600;
+  color: #d3bc8e;
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.form-group input,
+.form-group textarea {
+  width: 100%;
+  min-width: 0;
+  background: rgba(18, 22, 33, 0.85);
+  border: 1px solid rgba(211, 188, 142, 0.35);
+  border-radius: 8px;
+  padding: 8px 11px;
+  color: #ece5d8;
+  font-family: inherit;
+  font-size: 13px;
+  outline: none;
+  transition: border-color 140ms ease, box-shadow 140ms ease;
+}
+
+.form-group input:focus,
+.form-group textarea:focus {
+  border-color: #6fe3e1;
+  box-shadow: 0 0 10px rgba(111, 227, 225, 0.25);
+}
+
+.path-pick-row {
+  display: flex;
+  gap: 8px;
+  width: 100%;
+}
+
+.path-pick-row input {
+  flex: 1;
+  min-width: 0;
+}
+
+.btn-pick-dialog {
+  padding: 8px 14px;
+  border-radius: 8px;
+  border: 1px solid rgba(211, 188, 142, 0.45);
+  background: rgba(34, 40, 58, 0.95);
+  color: #ece5d8;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+  flex-shrink: 0;
+  transition: all 140ms ease;
+}
+
+.btn-pick-dialog:hover {
+  border-color: #fff2d6;
+  background: #d3bc8e;
+  color: #2c3244;
+}
+
+/* Открывающаяся подсказка */
+.soft-help-details {
+  border: 1px solid rgba(211, 188, 142, 0.32);
+  border-radius: 10px;
+  background: rgba(18, 22, 33, 0.72);
+  padding: 9px 13px;
+  font-size: 12px;
+  color: #cbd2e0;
+}
+
+.soft-help-details summary {
+  cursor: pointer;
+  font-weight: 600;
+  color: #d3bc8e;
+  user-select: none;
+  outline: none;
+}
+
+.soft-help-details summary:hover {
+  color: #6fe3e1;
+}
+
+.soft-help-body {
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px solid rgba(211, 188, 142, 0.2);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  line-height: 1.45;
+}
+
+.soft-help-body code {
+  background: rgba(211, 188, 142, 0.14);
+  border: 1px solid rgba(211, 188, 142, 0.35);
+  color: #f3e5c8;
+  padding: 1px 6px;
+  border-radius: 5px;
+  font-family: Consolas, monospace;
+  font-size: 11.5px;
+}
+
+.modal-footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 4px;
+}
+
+/* Ограничиваем саму карточку */
+.card {
+  overflow: hidden;
+  max-width: 100%;
+}
+
+/* Правая колонка с текстом и кнопками */
+.card > div:not(.soft-card-actions) {
+  min-width: 0;
+  flex: 1;
+}
+
+/* Любой текст внутри карточки */
+.card > div:not(.soft-card-actions) > * {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* === Drag & Drop для карточек софта === */
+.card-item[draggable="true"] {
+  cursor: grab;
+}
+
+.card-item.dragging {
+  opacity: 0.4;
+  transform: scale(0.98);
+  cursor: grabbing;
+  border: 1px dashed #6fe3e1 !important;
+}
+
+.card-item.drag-over-before {
+  box-shadow: -3px 0 0 0 #6fe3e1, 0 0 14px rgba(111, 227, 225, 0.4) !important;
+}
+
+.card-item.drag-over-after {
+  box-shadow: 3px 0 0 0 #6fe3e1, 0 0 14px rgba(111, 227, 225, 0.4) !important;
+}
+
+.drag-handle {
+  position: absolute;
+  top: 6px;
+  left: 6px;
+  padding: 3px 6px;
+  border-radius: 6px;
+  background: rgba(25, 30, 44, 0.9);
+  border: 1px solid rgba(211, 188, 142, 0.4);
+  color: #d3bc8e;
+  font-size: 11px;
+  line-height: 1;
+  opacity: 0;
+  cursor: grab;
+  transition: opacity 150ms ease, color 150ms ease, background 150ms ease;
+  z-index: 5;
+  user-select: none;
+}
+
+.card:hover .drag-handle {
+  opacity: 1;
+}
+
+.drag-handle:hover {
+  color: #3b4255;
+  background: #ece5d8;
+  border-color: #ece5d8;
+}

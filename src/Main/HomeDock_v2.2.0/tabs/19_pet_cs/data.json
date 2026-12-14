@@ -1,0 +1,95 @@
+{
+  "name": "\u0410\u0441\u0442\u0440\u0430",
+  "gold": 8340,
+  "energy": 100,
+  "hunger": 77,
+  "exp": 253,
+  "level": 9,
+  "activeLocation": "base_camp",
+  "castProgress": 0,
+  "currentArt": "happy",
+  "isSleeping": false,
+  "isVisible": true,
+  "equipment": {
+    "rod": {
+      "itemId": "rod_basic",
+      "lootId": null,
+      "count": 1,
+      "enhance": 14,
+      "durability": 60
+    },
+    "pickaxe": {
+      "itemId": "pickaxe_basic",
+      "lootId": null,
+      "count": 1,
+      "enhance": 2,
+      "durability": 100
+    },
+    "axe": null,
+    "sickle": null,
+    "shovel": null
+  },
+  "bag": [
+    {
+      "itemId": "repair_kit",
+      "lootId": null,
+      "count": 75,
+      "enhance": 0,
+      "durability": 100
+    },
+    {
+      "itemId": "black_stone",
+      "lootId": null,
+      "count": 1,
+      "enhance": 0,
+      "durability": 100
+    },
+    {
+      "itemId": "loot_crucian",
+      "lootId": "crucian",
+      "count": 3,
+      "enhance": 0,
+      "durability": 100
+    },
+    null,
+    {
+      "itemId": "black_stone",
+      "lootId": null,
+      "count": 1,
+      "enhance": 0,
+      "durability": 100
+    },
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    {
+      "itemId": "fish_pie",
+      "lootId": null,
+      "count": 2,
+      "enhance": 0,
+      "durability": 100
+    },
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null
+  ],
+  "lockedSlots": [],
+  "caughtHistory": {
+    "river_trout": 93,
+    "crucian": 101,
+    "old_boot": 41,
+    "golden_carp": 22
+  }
+}

@@ -1,0 +1,7 @@
+{
+  "id": "assistant_cs",
+  "name": "Ассистент (C#)",
+  "description": "Фоновый виджет-ассистент и обработчик системных уведомлений из EventBus",
+  "hasBg": true,
+  "tabVisible": false
+}

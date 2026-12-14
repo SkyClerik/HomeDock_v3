@@ -1,0 +1,174 @@
+<meta name="tab-title" content="Machinations Editor">
+
+<div id="mach-unity-root" class="u-editor-wrap">
+  <!-- Основная рабочая область (3 колонки) -->
+  <div class="u-workspace">
+    
+    <!-- Левая панель инструментов (Узлы и связи) -->
+    <aside class="u-panel u-toolbar-left">
+      <div class="u-panel-header">NODES</div>
+      <div class="u-tool-list" id="mach-node-palette">
+        <button class="u-tool-btn" data-create="source" title="Source (Источник)">
+          <svg viewBox="0 0 24 24"><polygon points="12,4 21,20 3,20" fill="none" stroke="currentColor" stroke-width="1.8"/><text x="17" y="9" font-size="9" fill="currentColor">*</text></svg>
+          <span>Source</span>
+        </button>
+        <button class="u-tool-btn" data-create="drain" title="Drain (Сток)">
+          <svg viewBox="0 0 24 24"><polygon points="3,4 21,4 12,20" fill="none" stroke="currentColor" stroke-width="1.8"/></svg>
+          <span>Drain</span>
+        </button>
+        <button class="u-tool-btn" data-create="pool" title="Pool (Пул ресурсов)">
+          <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" stroke-width="1.8"/></svg>
+          <span>Pool</span>
+        </button>
+        <button class="u-tool-btn" data-create="gate" title="Gate (Шлюз / Вероятность)">
+          <svg viewBox="0 0 24 24"><polygon points="12,3 21,12 12,21 3,12" fill="none" stroke="currentColor" stroke-width="1.8"/></svg>
+          <span>Gate</span>
+        </button>
+        <button class="u-tool-btn" data-create="trader" title="Trader (Обменник)">
+          <svg viewBox="0 0 24 24"><polygon points="4,5 20,9 4,13" fill="none" stroke="currentColor" stroke-width="1.5"/><polygon points="20,11 4,15 20,19" fill="none" stroke="currentColor" stroke-width="1.5"/><line x1="12" y1="3" x2="12" y2="21" stroke="currentColor" stroke-width="1.5"/></svg>
+          <span>Trader</span>
+        </button>
+        <button class="u-tool-btn" data-create="converter" title="Converter (Конвертер)">
+          <svg viewBox="0 0 24 24"><polygon points="5,4 20,12 5,20" fill="none" stroke="currentColor" stroke-width="1.8"/><line x1="12" y1="4" x2="12" y2="20" stroke="currentColor" stroke-width="1.8"/></svg>
+          <span>Convert</span>
+        </button>
+        <button class="u-tool-btn" data-create="register" title="Register (Функция fx)">
+          <svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" fill="currentColor" opacity="0.2" stroke="currentColor" stroke-width="1.5"/><text x="6" y="16" font-size="11" font-style="italic" font-family="serif" fill="currentColor">fx</text></svg>
+          <span>Func fx</span>
+        </button>
+        <button class="u-tool-btn" data-create="delay" title="Delay (Задержка / Кулдаун)">
+          <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" stroke-width="1.8"/><polygon points="9,8 15,8 12,12 15,16 9,16 12,12" fill="none" stroke="currentColor" stroke-width="1.3"/></svg>
+          <span>Delay</span>
+        </button>
+        <button class="u-tool-btn" data-create="end" title="End Condition (Конец игры)">
+          <svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8"/><rect x="8" y="8" width="8" height="8" fill="currentColor"/></svg>
+          <span>End</span>
+        </button>
+        <button class="u-tool-btn" data-create="text" title="Text / Group (Заметка)">
+          <svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-dasharray="3,2"/><text x="8" y="16" font-size="12" fill="currentColor">T</text></svg>
+          <span>Text</span>
+        </button>
+
+        <div class="u-sep"></div>
+
+        <button class="u-tool-btn u-mode-btn" id="btn-mode-res-link" title="Сплошная связь (Передача ресурсов)">
+          <svg viewBox="0 0 24 24"><line x1="4" y1="20" x2="20" y2="4" stroke="currentColor" stroke-width="2"/><polygon points="20,4 14,5 19,10" fill="currentColor"/></svg>
+          <span>Res Link</span>
+        </button>
+        <button class="u-tool-btn u-mode-btn" id="btn-mode-state-link" title="Пунктирная связь (Логика / Формулы / Триггер)">
+          <svg viewBox="0 0 24 24"><line x1="4" y1="20" x2="20" y2="4" stroke="currentColor" stroke-width="2" stroke-dasharray="3,3"/><polygon points="20,4 14,5 19,10" fill="currentColor"/></svg>
+          <span>State</span>
+        </button>
+      </div>
+    </aside>
+
+    <!-- Центральный Viewport (Холст) -->
+    <main class="u-viewport" id="mach-viewport">
+      <div class="u-viewport-overlay-top">
+        <span id="mach-mode-hint">Режим: Выбор и перемещение (ЛКМ по узлу, Колесо — зум, СКМ/Shift+ЛКМ — сдвиг)</span>
+        <span id="mach-sim-status" class="u-badge">STOPPED | Tick: 0</span>
+      </div>
+
+      <svg id="mach-svg" width="100%" height="100%">
+        <defs>
+          <pattern id="u-grid-small" width="20" height="20" patternUnits="userSpaceOnUse">
+            <path id="u-grid-path-sm" d="M 20 0 L 0 0 0 20" fill="none" stroke="#222222" stroke-width="1"/>
+          </pattern>
+          <pattern id="u-grid-large" width="100" height="100" patternUnits="userSpaceOnUse">
+            <rect width="100" height="100" fill="url(#u-grid-small)"/>
+            <path id="u-grid-path-lg" d="M 100 0 L 0 0 0 100" fill="none" stroke="#2c2c2c" stroke-width="1.2"/>
+          </pattern>
+          <marker id="arrow-res" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M 0 1 L 10 5 L 0 9 z" fill="#b4b4b4"/>
+          </marker>
+          <marker id="arrow-res-sel" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M 0 1 L 10 5 L 0 9 z" fill="#4da3ff"/>
+          </marker>
+          <marker id="arrow-state" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M 0 1 L 10 5 L 0 9 z" fill="#e5a93b"/>
+          </marker>
+        </defs>
+
+        <!-- Слой сетки и трансформации камеры -->
+        <g id="mach-camera">
+          <rect id="mach-grid-rect" x="-5000" y="-5000" width="10000" height="10000" fill="url(#u-grid-large)"/>
+          <g id="mach-layer-groups"></g>
+          <g id="mach-layer-links"></g>
+          <g id="mach-layer-nodes"></g>
+          <g id="mach-layer-fx"></g>
+        </g>
+      </svg>
+    </main>
+
+    <!-- Правая панель: Unity Inspector -->
+    <aside class="u-panel u-inspector-right">
+      <div class="u-panel-header">
+        <span>INSPECTOR</span>
+        <div style="display:flex;gap:4px;">
+          <button id="btn-toggle-help" class="u-btn-xs" title="Открыть / закрыть справку по редактору">? Справка</button>
+          <button id="btn-delete-selected" class="u-btn-danger-xs" title="Удалить выделенный объект (Del)">Delete</button>
+        </div>
+      </div>
+      <div class="u-inspector-body" id="mach-inspector-body">
+        <div class="u-empty-state">Выберите узел или связь на холсте для настройки параметров</div>
+      </div>
+    </aside>
+
+  </div>
+
+  <!-- Нижняя панель №1: Управление симуляцией и тиками -->
+  <div class="u-bottom-bar u-sim-bar">
+    <div class="u-bar-group">
+      <span class="u-bar-label">SIMULATION:</span>
+      <button id="btn-sim-play" class="u-btn u-btn-play" title="Запустить / Пауза">▶ Play</button>
+      <button id="btn-sim-step" class="u-btn" title="Выполнить 1 тик">⏭ Step</button>
+      <button id="btn-sim-reset" class="u-btn" title="Сбросить ресурсы к начальным значениям">⏹ Reset</button>
+    </div>
+
+    <div class="u-bar-group">
+      <label class="u-bar-label" for="inp-global-tick-ms">Глобальный тик (мс):</label>
+      <input type="number" id="inp-global-tick-ms" class="u-input-sm" value="1000" min="50" max="60000" step="50">
+      <span class="u-hint-muted">(для узлов без галочки «Локально»)</span>
+    </div>
+
+    <div class="u-bar-group">
+      <span class="u-bar-label">Тиков прошло: <strong id="lbl-tick-count" style="color:#4da3ff">0</strong></span>
+      <span class="u-bar-label" style="margin-left:12px;">Таймер: <strong id="lbl-elapsed-sec">0.0s</strong></span>
+    </div>
+  </div>
+
+  <!-- Нижняя панель №2: Управление холстом и проектом -->
+  <div class="u-bottom-bar u-canvas-bar">
+    <div class="u-bar-group">
+      <span class="u-bar-label">CANVAS:</span>
+      <button id="btn-zoom-out" class="u-btn-xs">−</button>
+      <span id="lbl-zoom" class="u-zoom-val">100%</span>
+      <button id="btn-zoom-in" class="u-btn-xs">+</button>
+      <button id="btn-center-view" class="u-btn-xs">Center</button>
+
+      <label class="u-check-inline">
+        <input type="checkbox" id="chk-snap-grid" checked> Привязка (20px)
+      </label>
+
+      <span class="u-vsep"></span>
+
+      <label class="u-check-inline" style="margin-left:0;">
+        <input type="checkbox" id="chk-show-grid" checked> Сетка
+      </label>
+      <label class="u-color-pick" title="Цвет фона холста">
+        Фон <input type="color" id="inp-bg-color" value="#161616">
+      </label>
+      <label class="u-color-pick" title="Цвет линий сетки">
+        Линии <input type="color" id="inp-grid-color" value="#242424">
+      </label>
+    </div>
+
+    <div class="u-bar-group">
+      <button id="btn-load-demo" class="u-btn">Демо</button>
+      <button id="btn-clear-canvas" class="u-btn">Очистить</button>
+      <button id="btn-load-json" class="u-btn" title="Загрузить сохранённую схему из data.json">📂 Загрузить</button>
+      <button id="btn-save-json" class="u-btn u-btn-primary">💾 Сохранить</button>
+    </div>
+
+  </div>
+</div>

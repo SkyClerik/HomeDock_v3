@@ -1,0 +1,355 @@
+{
+  "globalTickMs": 1000,
+  "canvasSettings": {
+    "showGrid": true,
+    "bgColor": "#161616",
+    "gridColor": "#242424"
+  },
+  "nodes": [
+    {
+      "id": "n_grp_prod",
+      "type": "text",
+      "label": "ДОБЫЧА, ПЛАВКА И ТЕХНОЛОГИИ (FX)",
+      "x": 40,
+      "y": 240,
+      "boxWidth": 860,
+      "boxHeight": 400,
+      "initialValue": 0
+    },
+    {
+      "id": "n_mine",
+      "type": "source",
+      "label": "Шахта",
+      "x": -220,
+      "y": 120,
+      "initialValue": 0,
+      "rate": 2,
+      "localMode": false,
+      "localIntervalMs": 1000,
+      "haltDurationMs": 0,
+      "activationMode": "auto"
+    },
+    {
+      "id": "n_ore",
+      "type": "pool",
+      "label": "Руда",
+      "x": 180,
+      "y": 120,
+      "initialValue": 0,
+      "capacity": 200,
+      "flowMode": "passive",
+      "localMode": false,
+      "localIntervalMs": 1000,
+      "haltDurationMs": 0
+    },
+    {
+      "id": "n_smelter",
+      "type": "converter",
+      "label": "Плавильня",
+      "x": 380,
+      "y": 120,
+      "initialValue": 0,
+      "inputCost": 3,
+      "outputAmount": 1,
+      "localMode": true,
+      "localIntervalMs": 2000,
+      "haltDurationMs": 0
+    },
+    {
+      "id": "n_ingots",
+      "type": "pool",
+      "label": "Слитки",
+      "x": 540,
+      "y": 120,
+      "initialValue": 6,
+      "capacity": 100,
+      "flowMode": "passive",
+      "localMode": false,
+      "localIntervalMs": 1000,
+      "haltDurationMs": 0
+    },
+    {
+      "id": "n_fx_tech",
+      "type": "register",
+      "label": "Бонус FX",
+      "x": 180,
+      "y": 380,
+      "initialValue": 0,
+      "expression": "floor(a / 2)",
+      "localMode": false,
+      "localIntervalMs": 1000,
+      "haltDurationMs": 0
+    },
+    {
+      "id": "n_forge_gate",
+      "type": "gate",
+      "label": "Кузница %",
+      "x": 720,
+      "y": 120,
+      "initialValue": 0,
+      "gateMode": "probabilistic",
+      "localMode": true,
+      "localIntervalMs": 3000,
+      "haltDurationMs": 0,
+      "activationMode": "auto"
+    },
+    {
+      "id": "n_swords",
+      "type": "pool",
+      "label": "Мечи",
+      "x": 1040,
+      "y": -120,
+      "initialValue": 0,
+      "capacity": 50,
+      "flowMode": "passive",
+      "localMode": false,
+      "localIntervalMs": 1000,
+      "haltDurationMs": 0
+    },
+    {
+      "id": "n_relics",
+      "type": "pool",
+      "label": "Артефакты",
+      "x": 900,
+      "y": 200,
+      "initialValue": 0,
+      "capacity": 50,
+      "flowMode": "passive",
+      "localMode": false,
+      "localIntervalMs": 1000,
+      "haltDurationMs": 0
+    },
+    {
+      "id": "n_caravan",
+      "type": "delay",
+      "label": "Караван (3t)",
+      "x": 1040,
+      "y": 200,
+      "initialValue": 0,
+      "delayTicks": 3,
+      "localMode": false,
+      "localIntervalMs": 1000,
+      "haltDurationMs": 0
+    },
+    {
+      "id": "n_guild",
+      "type": "trader",
+      "label": "Гильдия",
+      "x": 720,
+      "y": 300,
+      "initialValue": 0,
+      "localMode": false,
+      "localIntervalMs": 1000,
+      "haltDurationMs": 0
+    },
+    {
+      "id": "n_gold",
+      "type": "pool",
+      "label": "Золото",
+      "x": 1040,
+      "y": 520,
+      "initialValue": 10,
+      "capacity": 500,
+      "flowMode": "passive",
+      "localMode": false,
+      "localIntervalMs": 1000,
+      "haltDurationMs": 0
+    },
+    {
+      "id": "n_tax",
+      "type": "drain",
+      "label": "Налог",
+      "x": 540,
+      "y": 520,
+      "initialValue": 0,
+      "pullRate": 1,
+      "localMode": false,
+      "localIntervalMs": 1000,
+      "haltDurationMs": 0
+    },
+    {
+      "id": "n_win",
+      "type": "end",
+      "label": "Победа",
+      "x": 900,
+      "y": 700,
+      "initialValue": 0,
+      "operator": ">=",
+      "threshold": 100,
+      "localMode": false,
+      "localIntervalMs": 1000,
+      "haltDurationMs": 0
+    },
+    {
+      "id": "n_eo4xs9",
+      "type": "gate",
+      "label": "Gate",
+      "x": -20,
+      "y": 120,
+      "initialValue": 0,
+      "localMode": false,
+      "localIntervalMs": 1000,
+      "haltDurationMs": 0,
+      "gateMode": "probabilistic"
+    },
+    {
+      "id": "n_yeog20",
+      "type": "pool",
+      "label": "Pool",
+      "x": 180,
+      "y": -60,
+      "initialValue": 0,
+      "localMode": false,
+      "localIntervalMs": 1000,
+      "haltDurationMs": 0,
+      "capacity": 0,
+      "flowMode": "passive"
+    }
+  ],
+  "links": [
+    {
+      "id": "l_ore_smelt",
+      "kind": "resource",
+      "from": "n_ore",
+      "to": "n_smelter",
+      "formula": "3",
+      "label": "3"
+    },
+    {
+      "id": "l_smelt_ing",
+      "kind": "resource",
+      "from": "n_smelter",
+      "to": "n_ingots",
+      "formula": "1",
+      "label": "1"
+    },
+    {
+      "id": "l_ing_fx",
+      "kind": "state",
+      "from": "n_ingots",
+      "to": "n_fx_tech",
+      "formula": "a",
+      "label": "a"
+    },
+    {
+      "id": "l_fx_boost",
+      "kind": "state",
+      "from": "n_fx_tech",
+      "to": "l_mine_ore",
+      "formula": "+",
+      "label": "+"
+    },
+    {
+      "id": "l_ing_gate",
+      "kind": "resource",
+      "from": "n_ingots",
+      "to": "n_forge_gate",
+      "formula": "2",
+      "label": "2"
+    },
+    {
+      "id": "l_gate_sword",
+      "kind": "resource",
+      "from": "n_forge_gate",
+      "to": "n_swords",
+      "formula": "70%",
+      "label": "70%"
+    },
+    {
+      "id": "l_gate_relic",
+      "kind": "resource",
+      "from": "n_forge_gate",
+      "to": "n_relics",
+      "formula": "30%",
+      "label": "30%"
+    },
+    {
+      "id": "l_sword_car",
+      "kind": "resource",
+      "from": "n_swords",
+      "to": "n_caravan",
+      "formula": "1",
+      "label": "1"
+    },
+    {
+      "id": "l_car_gold",
+      "kind": "resource",
+      "from": "n_caravan",
+      "to": "n_gold",
+      "formula": "5",
+      "label": "5"
+    },
+    {
+      "id": "l_rel_guild",
+      "kind": "resource",
+      "from": "n_relics",
+      "to": "n_guild",
+      "formula": "1",
+      "label": "1"
+    },
+    {
+      "id": "l_ore_guild",
+      "kind": "resource",
+      "from": "n_ore",
+      "to": "n_guild",
+      "formula": "5",
+      "label": "5"
+    },
+    {
+      "id": "l_guild_gold",
+      "kind": "resource",
+      "from": "n_guild",
+      "to": "n_gold",
+      "formula": "15",
+      "label": "15"
+    },
+    {
+      "id": "l_guild_tax",
+      "kind": "resource",
+      "from": "n_guild",
+      "to": "n_tax",
+      "formula": "1",
+      "label": "1"
+    },
+    {
+      "id": "l_gold_tax",
+      "kind": "resource",
+      "from": "n_gold",
+      "to": "n_tax",
+      "formula": "1",
+      "label": "1"
+    },
+    {
+      "id": "l_gold_win",
+      "kind": "state",
+      "from": "n_gold",
+      "to": "n_win",
+      "formula": ">= 10000",
+      "label": ">= 10000"
+    },
+    {
+      "id": "lnk_dj4rel",
+      "kind": "resource",
+      "from": "n_eo4xs9",
+      "to": "n_ore",
+      "formula": "70",
+      "label": "70"
+    },
+    {
+      "id": "lnk_tumb20",
+      "kind": "resource",
+      "from": "n_eo4xs9",
+      "to": "n_yeog20",
+      "formula": "30",
+      "label": "30"
+    },
+    {
+      "id": "lnk_y7fbhw",
+      "kind": "resource",
+      "from": "n_mine",
+      "to": "n_eo4xs9",
+      "formula": "1",
+      "label": "1"
+    }
+  ]
+}

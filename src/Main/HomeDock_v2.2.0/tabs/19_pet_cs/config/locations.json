@@ -1,0 +1,72 @@
+[
+  {
+    "id": "base_camp",
+    "name": "🏕️ Лагерь (База)",
+    "activity": "idle",
+    "toolType": null,
+    "minLevel": 1,
+    "minEnhance": 0,
+    "stoneChance": 0,
+    "desc": "Безопасная база. Персонаж отдыхает и ждёт дальнейших указаний."
+  },
+  {
+    "id": "village_pond",
+    "name": "🎣 Деревенский пруд",
+    "activity": "fishing",
+    "toolType": "rod",
+    "minLevel": 1,
+    "minEnhance": 0,
+    "stoneChance": 4,
+    "desc": "Тихий пруд. Нужна Удочка. Шанс найти камень заточки: 4%."
+  },
+  {
+    "id": "forest_river",
+    "name": "🌊 Лесная река",
+    "activity": "fishing",
+    "toolType": "rod",
+    "minLevel": 3,
+    "minEnhance": 3,
+    "stoneChance": 7,
+    "desc": "Быстрое течение. Нужна Удочка +3 и Ур. 3. Шанс камня заточки: 7%."
+  },
+  {
+    "id": "iron_mine",
+    "name": "⛏️ Заброшенная штольня",
+    "activity": "mining",
+    "toolType": "pickaxe",
+    "minLevel": 2,
+    "minEnhance": 0,
+    "stoneChance": 10,
+    "desc": "Богатые жилы руды. Нужна Кирка. Повышенный шанс камней заточки (10%)!"
+  },
+  {
+    "id": "ancient_woods",
+    "name": "🪓 Древний лес",
+    "activity": "logging",
+    "toolType": "axe",
+    "minLevel": 2,
+    "minEnhance": 0,
+    "stoneChance": 5,
+    "desc": "Вековые деревья и редкая древесина. Требуется Топор."
+  },
+  {
+    "id": "herb_meadow",
+    "name": "🌿 Алхимическая поляна",
+    "activity": "gathering",
+    "toolType": "sickle",
+    "minLevel": 2,
+    "minEnhance": 0,
+    "stoneChance": 5,
+    "desc": "Дикие травы для зелий и огорода. Требуется Серп."
+  },
+  {
+    "id": "ancient_ruins",
+    "name": "🪏 Забытые руины",
+    "activity": "digging",
+    "toolType": "shovel",
+    "minLevel": 4,
+    "minEnhance": 2,
+    "stoneChance": 9,
+    "desc": "Раскопки древних реликвий и сундуков. Нужна Лопата +2."
+  }
+]

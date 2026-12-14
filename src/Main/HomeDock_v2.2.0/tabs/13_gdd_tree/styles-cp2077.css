@@ -1,0 +1,651 @@
+/* === CP 2077 (Cyberpunk 2077) Knowledge Base & Markdown Tab Theme === */
+
+.hp-workspace {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 14px;
+    height: calc(100vh - 165px);
+    min-height: 480px;
+    transition: grid-template-columns 0.2s ease;
+}
+
+@media (max-width: 980px) {
+    .hp-workspace {
+        grid-template-columns: 1fr;
+        height: auto;
+    }
+}
+
+.hp-tree-pane,
+.hp-detail-pane {
+    display: flex;
+    flex-direction: column;
+    background: rgba(11, 12, 18, 0.88);
+    backdrop-filter: blur(10px);
+    border: 1px solid rgba(252, 238, 10, 0.35);
+    border-top: 2px solid #00f0ff;
+    border-radius: 0;
+    clip-path: polygon(0 0, calc(100% - 14px) 0, 100% 14px, 100% 100%, 0 100%);
+    overflow: hidden;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.75);
+}
+
+.hp-pane-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 12px 16px;
+    background: linear-gradient(
+        90deg,
+        rgba(252, 238, 10, 0.12) 0%,
+        rgba(16, 18, 28, 0.9) 100%
+    );
+    border-bottom: 1px solid rgba(252, 238, 10, 0.28);
+}
+
+.hp-header-left {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-weight: 800;
+    font-size: 14px;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    color: #fcee0a;
+    text-shadow: 0 0 8px rgba(252, 238, 10, 0.35);
+}
+
+.hp-header-actions {
+    display: flex;
+    gap: 6px;
+}
+
+.hp-btn {
+    padding: 5px 10px;
+    border-radius: 0;
+    border: 1px solid rgba(0, 240, 255, 0.4);
+    background: rgba(12, 14, 22, 0.92);
+    color: #00f0ff;
+    font-size: 12px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    cursor: pointer;
+    transition: all 0.14s ease;
+}
+
+.hp-btn:hover {
+    background: rgba(0, 240, 255, 0.18);
+    border-color: #00f0ff;
+    color: #ffffff;
+    box-shadow: 0 0 10px rgba(0, 240, 255, 0.35);
+}
+
+.hp-btn.active {
+    background: #00f0ff;
+    border-color: #00f0ff;
+    color: #050508;
+    box-shadow: 0 0 12px rgba(0, 240, 255, 0.55);
+}
+
+.hp-btn-accent {
+    background: #fcee0a;
+    border-color: #fcee0a;
+    color: #050508;
+    font-weight: 800;
+}
+
+.hp-btn-accent:hover {
+    background: #00f0ff;
+    border-color: #00f0ff;
+    color: #050508;
+}
+
+.hp-btn-danger:hover {
+    background: #ff003c;
+    border-color: #ff003c;
+    color: #ffffff;
+    box-shadow: 0 0 12px rgba(255, 0, 60, 0.55);
+}
+
+/* Список дерева */
+.hp-tree-list {
+    flex: 1;
+    overflow-y: auto;
+    padding: 8px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.hp-tree-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 7px 10px;
+    border-radius: 0;
+    background: rgba(18, 20, 30, 0.75);
+    border: 1px solid rgba(255, 255, 255, 0.06);
+    border-left: 2px solid rgba(252, 238, 10, 0.3);
+    cursor: pointer;
+    user-select: none;
+    transition:
+        background 0.12s,
+        border-color 0.12s,
+        box-shadow 0.12s;
+}
+
+.hp-tree-row:hover {
+    background: rgba(0, 240, 255, 0.08);
+    border-color: rgba(0, 240, 255, 0.35);
+}
+
+.hp-tree-row.selected {
+    background: linear-gradient(
+        90deg,
+        rgba(252, 238, 10, 0.16) 0%,
+        rgba(0, 240, 255, 0.08) 100%
+    );
+    border-color: #fcee0a;
+    border-left: 3px solid #fcee0a;
+    box-shadow: 0 0 12px rgba(252, 238, 10, 0.2);
+}
+
+.hp-toggle-arrow {
+    width: 18px;
+    height: 18px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 11px;
+    color: #00f0ff;
+    border-radius: 0;
+    flex-shrink: 0;
+}
+
+.hp-toggle-arrow:hover {
+    background: rgba(0, 240, 255, 0.2);
+    color: #fcee0a;
+}
+
+.hp-toggle-arrow.empty {
+    visibility: hidden;
+}
+
+.hp-row-checkbox {
+    width: 15px;
+    height: 15px;
+    accent-color: #00f0ff;
+    cursor: pointer;
+    flex-shrink: 0;
+}
+
+.hp-row-title {
+    flex: 1;
+    font-size: 13.5px;
+    font-weight: 500;
+    color: #f3f4f6;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.hp-row-title.done {
+    text-decoration: line-through;
+    color: #6b7280;
+    opacity: 0.65;
+}
+
+.hp-row-type-badge {
+    font-size: 10.5px;
+    font-weight: 700;
+    text-transform: uppercase;
+    padding: 1px 6px;
+    border-radius: 0;
+    background: rgba(0, 240, 255, 0.12);
+    border: 1px solid rgba(0, 240, 255, 0.35);
+    color: #00f0ff;
+}
+
+/* Прогресс-бар в полоске */
+.hp-progress-track {
+    width: 64px;
+    height: 6px;
+    border-radius: 0;
+    background: rgba(255, 255, 255, 0.1);
+    border: 1px solid rgba(252, 238, 10, 0.25);
+    overflow: hidden;
+    flex-shrink: 0;
+}
+
+.hp-progress-fill {
+    height: 100%;
+    background: linear-gradient(90deg, #fcee0a 0%, #00f0ff 100%);
+    box-shadow: 0 0 8px rgba(0, 240, 255, 0.6);
+    transition: width 0.2s ease;
+}
+
+.hp-row-add-child {
+    opacity: 0;
+    padding: 2px 6px;
+    border-radius: 0;
+    border: 1px solid rgba(252, 238, 10, 0.45);
+    background: #08090e;
+    color: #fcee0a;
+    font-size: 11px;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.hp-tree-row:hover .hp-row-add-child {
+    opacity: 1;
+}
+
+.hp-row-add-child:hover {
+    background: #fcee0a;
+    color: #050508;
+}
+
+/* Правая панель (Инспектор) */
+.hp-empty-state {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #00f0ff;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    font-size: 13px;
+    padding: 24px;
+    text-align: center;
+    opacity: 0.7;
+}
+
+.hp-inspector {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    overflow: hidden;
+}
+
+.hp-detail-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 12px 16px;
+    background: linear-gradient(
+        90deg,
+        rgba(0, 240, 255, 0.1) 0%,
+        rgba(16, 18, 28, 0.9) 100%
+    );
+    border-bottom: 1px solid rgba(252, 238, 10, 0.28);
+}
+
+.hp-title-input {
+    flex: 1;
+    background: transparent;
+    border: 1px solid transparent;
+    border-radius: 0;
+    padding: 4px 8px;
+    font-size: 16px;
+    font-weight: 800;
+    letter-spacing: 0.04em;
+    color: #fcee0a;
+}
+
+.hp-title-input:focus {
+    outline: none;
+    background: #06070a;
+    border-color: #00f0ff;
+    box-shadow: 0 0 10px rgba(0, 240, 255, 0.25);
+}
+
+.hp-detail-controls {
+    display: flex;
+    gap: 6px;
+    flex-shrink: 0;
+}
+
+/* Сетка мета-данных */
+.hp-meta-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 10px 16px;
+    padding: 12px 16px;
+    border-bottom: 1px solid rgba(252, 238, 10, 0.22);
+    background: rgba(6, 7, 10, 0.65);
+}
+
+.hp-meta-item {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+}
+
+.hp-meta-item > label:first-child {
+    font-size: 11px;
+    font-weight: 700;
+    color: #00f0ff;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+}
+
+.hp-meta-item input[type="text"] {
+    background: #06070a;
+    border: 1px solid rgba(252, 238, 10, 0.35);
+    border-radius: 0;
+    padding: 5px 8px;
+    color: #fcee0a;
+    font-size: 13px;
+    outline: none;
+}
+
+.hp-meta-item input[type="text"]:focus {
+    border-color: #00f0ff;
+}
+
+.hp-check-label {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 13px;
+    color: #e5e7eb;
+    padding-top: 3px;
+    cursor: pointer;
+}
+
+.hp-editor-toolbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 8px 16px;
+    background: rgba(14, 16, 24, 0.85);
+    border-bottom: 1px solid rgba(252, 238, 10, 0.2);
+}
+
+.hp-toolbar-hint {
+    font-size: 11.5px;
+    color: #9ca3af;
+}
+
+.hp-content-area {
+    flex: 1;
+    overflow-y: auto;
+    padding: 16px;
+}
+
+/* Стили отрендеренного Markdown */
+.hp-markdown-body {
+    color: #e5e7eb;
+    font-size: 14px;
+    line-height: 1.6;
+}
+
+.hp-markdown-body h1,
+.hp-markdown-body h2,
+.hp-markdown-body h3 {
+    color: #fcee0a;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    margin-top: 14px;
+    margin-bottom: 8px;
+    border-bottom: 1px solid rgba(252, 238, 10, 0.3);
+    padding-bottom: 4px;
+}
+
+.hp-markdown-body h1:first-child,
+.hp-markdown-body h2:first-child,
+.hp-markdown-body h3:first-child {
+    margin-top: 0;
+}
+
+.hp-markdown-body ul,
+.hp-markdown-body ol {
+    padding-left: 22px;
+    margin: 8px 0;
+}
+
+.hp-markdown-body li {
+    margin: 4px 0;
+}
+
+.hp-markdown-body code {
+    background: rgba(252, 238, 10, 0.14);
+    border: 1px solid rgba(252, 238, 10, 0.35);
+    color: #fcee0a;
+    padding: 2px 5px;
+    border-radius: 0;
+    font-family: Consolas, monospace;
+    font-size: 12.5px;
+}
+
+.hp-markdown-body pre {
+    background: #06070a;
+    border: 1px solid rgba(0, 240, 255, 0.3);
+    border-left: 3px solid #00f0ff;
+    padding: 12px;
+    border-radius: 0;
+    overflow-x: auto;
+}
+
+.hp-markdown-body pre code {
+    background: transparent;
+    border: none;
+    color: #00f0ff;
+    padding: 0;
+}
+
+.hp-markdown-body blockquote {
+    border-left: 3px solid #fcee0a;
+    margin: 10px 0;
+    padding: 6px 12px;
+    color: #d1d5db;
+    background: rgba(252, 238, 10, 0.08);
+}
+
+.hp-markdown-body img {
+    max-width: 100%;
+    border-radius: 0;
+    margin: 10px 0;
+    border: 1px solid rgba(0, 240, 255, 0.45);
+    display: block;
+}
+
+.hp-markdown-body a {
+    color: #00f0ff;
+    text-decoration: underline;
+}
+
+/* Поле редактирования Markdown */
+.hp-markdown-editor {
+    width: 100%;
+    height: 100%;
+    min-height: 260px;
+    resize: none;
+    background: #06070a;
+    border: 1px solid rgba(252, 238, 10, 0.4);
+    border-radius: 0;
+    padding: 12px;
+    color: #fcee0a;
+    font-family: Consolas, "Courier New", monospace;
+    font-size: 13.5px;
+    line-height: 1.5;
+}
+
+.hp-markdown-editor:focus {
+    outline: none;
+    border-color: #00f0ff;
+    box-shadow: 0 0 12px rgba(0, 240, 255, 0.25);
+}
+
+.hp-tree-row.drag-over {
+    background: rgba(0, 240, 255, 0.18) !important;
+    border-color: #00f0ff !important;
+}
+
+.hp-pane-header.drag-over {
+    background: rgba(0, 240, 255, 0.18) !important;
+    border-bottom-color: #00f0ff !important;
+}
+
+.hp-row-actions {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    opacity: 0;
+    transition: opacity 0.12s;
+}
+
+.hp-tree-row:hover .hp-row-actions {
+    opacity: 1;
+}
+
+/* Теги и цветовые маркеры */
+.hp-color-picker {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding-top: 4px;
+}
+
+.hp-color-dot {
+    width: 20px;
+    height: 20px;
+    border-radius: 0;
+    border: 2px solid transparent;
+    cursor: pointer;
+    transition:
+        transform 0.12s,
+        border-color 0.12s;
+}
+
+.hp-color-dot:hover {
+    transform: scale(1.15);
+}
+
+.hp-color-dot.active {
+    border-color: #fcee0a;
+    box-shadow: 0 0 0 2px rgba(0, 240, 255, 0.75);
+}
+
+.hp-row-tags {
+    display: flex;
+    gap: 4px;
+    flex-shrink: 0;
+}
+
+.hp-tag-pill {
+    font-size: 10.5px;
+    font-weight: 700;
+    text-transform: uppercase;
+    padding: 1px 6px;
+    border-radius: 0;
+    background: rgba(252, 238, 10, 0.14);
+    color: #fcee0a;
+    border: 1px solid rgba(252, 238, 10, 0.4);
+}
+/* Кнопки копирования внутри Markdown */
+.hp-markdown-body button {
+    background: rgba(0, 240, 255, 0.14);
+    color: #00f0ff;
+    border: 1px solid #00f0ff;
+    padding: 6px 12px;
+    border-radius: 0;
+    font-size: 12.5px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.14s ease;
+}
+.hp-markdown-body button:hover {
+    background: #fcee0a;
+    border-color: #fcee0a;
+    color: #050508;
+    box-shadow: 0 0 12px rgba(252, 238, 10, 0.5);
+}
+/* =========================================================================
+    КОМПАКТНЫЙ РЕЖИМ ДЕРЕВА (ВЕРТИКАЛЬНАЯ ПОЛОСКА НА 4 СИМВОЛА)
+    ========================================================================= */
+.hp-workspace.tree-compact {
+    grid-template-columns: 66px 1fr;
+}
+.hp-workspace.tree-compact .hp-pane-header {
+    padding: 10px 6px;
+    justify-content: center;
+}
+.hp-workspace.tree-compact .hp-header-left,
+.hp-workspace.tree-compact
+    .hp-header-actions
+    > button:not(#hp-toggle-compact-btn) {
+    display: none;
+}
+.hp-workspace.tree-compact .hp-header-actions {
+    width: 100%;
+    justify-content: center;
+}
+.hp-workspace.tree-compact .hp-tree-list {
+    padding: 8px 6px;
+    align-items: center;
+    gap: 6px;
+}
+.hp-workspace.tree-compact .hp-tree-row {
+    width: 48px;
+    height: 38px;
+    padding: 0 2px !important;
+    justify-content: center;
+    position: relative;
+    border-radius: 0;
+    border-left-width: 1px !important;
+    background: var(--node-color, rgba(252, 238, 10, 0.18));
+    clip-path: polygon(0 0, calc(100% - 6px) 0, 100% 6px, 100% 100%, 0 100%);
+}
+.hp-workspace.tree-compact .hp-tree-row:hover {
+    transform: scale(1.06);
+    filter: brightness(1.18);
+}
+.hp-workspace.tree-compact .hp-tree-row.selected {
+    box-shadow:
+        0 0 0 2px #fcee0a,
+        0 0 12px rgba(0, 240, 255, 0.8);
+}
+.hp-workspace.tree-compact .hp-toggle-arrow,
+.hp-workspace.tree-compact .hp-row-checkbox,
+.hp-workspace.tree-compact .hp-row-title,
+.hp-workspace.tree-compact .hp-row-type-badge,
+.hp-workspace.tree-compact .hp-row-tags,
+.hp-workspace.tree-compact .hp-progress-track,
+.hp-workspace.tree-compact .hp-row-actions {
+    display: none;
+}
+.hp-compact-badge {
+    display: none;
+    font-size: 11.5px;
+    font-weight: 800;
+    letter-spacing: 0.04em;
+    color: #ffffff;
+    text-shadow: 0 1px 3px rgba(0, 0, 0, 0.85);
+    white-space: nowrap;
+    overflow: hidden;
+    pointer-events: none;
+}
+.hp-workspace.tree-compact .hp-compact-badge {
+    display: block;
+}
+.hp-workspace.tree-compact .hp-tree-row.has-children::after {
+    content: "";
+    position: absolute;
+    bottom: 3px;
+    right: 3px;
+    width: 5px;
+    height: 5px;
+    border-radius: 0;
+    background: #fcee0a;
+    box-shadow: 0 0 4px rgba(0, 0, 0, 0.9);
+}
+@media (max-width: 980px) {
+    .hp-workspace.tree-compact {
+        grid-template-columns: 66px 1fr;
+        height: calc(100vh - 165px);
+    }
+}
