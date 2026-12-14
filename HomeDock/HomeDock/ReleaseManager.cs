@@ -196,7 +196,13 @@ namespace HomeDockLauncher
             if (!Uri.TryCreate(manifestUrl, UriKind.Absolute, out _))
                 throw new InvalidOperationException($"Некорректный URL манифеста: '{manifestUrl}'");
 
-            string json = await _http.GetStringAsync($"{manifestUrl}?t={DateTimeOffset.UtcNow.ToUnixTimeSeconds()}");
+            using var req = new HttpRequestMessage(HttpMethod.Get, $"{manifestUrl}?nocache={Guid.NewGuid():N}");
+            req.Headers.CacheControl = new System.Net.Http.Headers.CacheControlHeaderValue { NoCache = true, NoStore = true };
+            req.Headers.Add("Pragma", "no-cache");
+
+            using var resp = await _http.SendAsync(req);
+            resp.EnsureSuccessStatusCode();
+            string json = await resp.Content.ReadAsStringAsync();
 
             using var doc = JsonDocument.Parse(json);
             string remoteVer = doc.RootElement.TryGetProperty("version", out var v)
