@@ -255,24 +255,9 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   }
 
-    async function applyTabWallpaper(tabDir) {
-    try {
-      const res = await fetch(`/api/tab-wallpaper?dir=${encodeURIComponent(tabDir)}`);
-      const data = await res.json();
-      if (data.url) {
-        const img = new Image();
-        img.onload = () => {
-          document.body.style.backgroundImage = `url("${data.url}")`;
-          document.body.style.backgroundSize = 'cover';
-          document.body.style.backgroundPosition = 'center';
-          document.body.style.backgroundAttachment = 'fixed';
-        };
-        img.src = data.url;
-      } else {
-        document.body.style.backgroundImage = '';
-      }
-    } catch {
-      document.body.style.backgroundImage = '';
+  async function applyTabWallpaper(tabDir) {
+    if (window.WallpaperManager) {
+      await window.WallpaperManager.applyForTab(tabDir);
     }
   }
 

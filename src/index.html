@@ -40,10 +40,11 @@
 
         <div class="srv-controls">
           <button class="srv-btn" id="btn-open-yt" title="YouTube Video Info">📺</button>
-          <button class="srv-btn" id="btn-open-settings" title="Настройки" onclick="document.querySelector('.sidebar-mode-btn')?.click()">⚙️</button>
+          <button class="srv-btn" id="btn-open-wallpapers" title="Обои, прозрачность и размытие вкладки" onclick="window.WallpaperManager?.openPanel()">🖼️</button>
           <button class="srv-btn" onclick="controlServer('restart')" title="Перезапустить сервер">🔄</button>
           <button class="srv-btn danger" onclick="controlServer('shutdown')" title="Выключить сервер">🛑</button>
         </div>
+
       </div>
     </header>
 
@@ -71,6 +72,7 @@
   <script src="marked.umd.js"></script>
   <script src="settings/theme-manager.js"></script>
   <script src="settings/hub-settings.js"></script>
+  <script src="settings/wallpaper-manager.js"></script>
   <script src="app.js"></script>
   <script src="tutorial.js"></script>
   <script src="yt-helper.js"></script>
