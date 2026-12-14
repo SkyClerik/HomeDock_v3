@@ -292,9 +292,7 @@ namespace HomeDockLauncher
                 string preview = rawJson.Replace("\r", "").Replace("\n", " ").Trim();
                 if (preview.Length > 140) preview = preview[..140] + "...";
 
-                _updateInfo = hasUpdate
-                    ? $"Доступна v{remoteVer} (текущая v{local.Version}) | Ответ: {preview}"
-                    : $"Актуальная v{local.Version} | Ответ: {preview}";
+                _updateInfo = hasUpdate ? $"Доступна v{remoteVer} (текущая v{local.Version})" : $"Актуальная v{local.Version}";
             }
             catch (Exception ex)
             {
@@ -457,9 +455,10 @@ namespace HomeDockLauncher
 
         private static void PushStateToUi()
         {
-            if (_window == null) return;
+            var win = _window;
+            if (win == null) return;
 
-            var state = new
+            string payload = JsonSerializer.Serialize(new
             {
                 version = string.IsNullOrEmpty(_manifest.Version) ? "не установлена" : $"v{_manifest.Version}",
                 status = _statusText,
@@ -468,9 +467,16 @@ namespace HomeDockLauncher
                 isRunning = _bridgeProcess != null && !_bridgeProcess.HasExited,
                 windowMode = _settings.WindowMode.ToString(),
                 savePath = _settings.CustomSavePath
-            };
+            });
 
-            try { _window.SendWebMessage(JsonSerializer.Serialize(state)); } catch { }
+            try
+            {
+                win.Invoke(() =>
+                {
+                    try { win.SendWebMessage(payload); } catch { }
+                });
+            }
+            catch { }
         }
 
         private static void OpenBrowserUrl()
