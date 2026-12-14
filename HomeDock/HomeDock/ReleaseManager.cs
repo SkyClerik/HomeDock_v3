@@ -189,12 +189,9 @@ namespace HomeDockLauncher
             string? currentDir = FindLatestVersionDir();
             var local = currentDir != null ? ReadManifest(currentDir) : new VersionManifest();
 
-            string repo = local.Repository.TrimEnd('/');
-            string manifestUrl = !string.IsNullOrWhiteSpace(local.UpdateManifestUrl)
-                ? local.UpdateManifestUrl
-                : $"{repo}/raw/refs/heads/{local.UpdateBranch}/Main/HomeDock/manifest.json";
-
+            string manifestUrl = local.UpdateManifestUrl;
             string json = await _http.GetStringAsync($"{manifestUrl}?t={DateTimeOffset.UtcNow.ToUnixTimeSeconds()}");
+
             using var doc = JsonDocument.Parse(json);
             string remoteVer = doc.RootElement.TryGetProperty("version", out var v)
                 ? (v.GetString()?.TrimStart('v', 'V') ?? "0.0.0")
