@@ -83,9 +83,9 @@ namespace HomeDockServer
             return $"/save-tabs/{Uri.EscapeDataString(folderName)}/wallpapers/{Uri.EscapeDataString(chosenFile)}";
         }
 
-        public List<TemplateMetadata> GetTemplates()
+        public JsonArray GetTemplates()
         {
-            var list = new List<TemplateMetadata>();
+            var list = new JsonArray();
             if (!Directory.Exists(ActiveTemplatesPath))
                 return list;
 
@@ -97,12 +97,83 @@ namespace HomeDockServer
 
                 string fileName = Path.GetFileName(filePath);
                 string defaultName = Path.GetFileNameWithoutExtension(filePath);
-                (string name, string desc) = ReadTemplateManifest(filePath, ext, defaultName);
+                JsonObject manifestObj = ReadRawTemplateManifest(filePath, ext, defaultName);
+                manifestObj["file"] = fileName;
 
-                list.Add(new TemplateMetadata(fileName, name, desc));
+                list.Add(manifestObj);
             }
             return list;
         }
+
+        public string ToggleSingleInstanceModule(ToggleModuleRequest req)
+        {
+            string tplId = Regex.Replace(req.TemplateId.Trim(), @"[^a-zA-Z0-9_\-]", "_");
+            if (string.IsNullOrWhiteSpace(tplId))
+                throw new ArgumentException("Не указан id шаблона.");
+
+            var manifestList = ReadTabsManifest();
+            var existingEntry = manifestList.FirstOrDefault(x =>
+                string.Equals(x.TemplateId, tplId, StringComparison.OrdinalIgnoreCase));
+
+            if (!req.Enabled)
+            {
+                if (existingEntry != null)
+                {
+                    string activeDir = Path.Combine(ActiveTabsPath, existingEntry.Id);
+                    if (Directory.Exists(activeDir))
+                        Directory.Delete(activeDir, true);
+
+                    manifestList.Remove(existingEntry);
+                    WriteTabsManifest(manifestList);
+                }
+                return "Модуль отключен (данные сохранены)";
+            }
+
+            if (existingEntry != null && Directory.Exists(Path.Combine(ActiveTabsPath, existingEntry.Id)))
+                return "Модуль уже активен";
+
+            string folderName = existingEntry?.Id ?? $"20_{tplId}";
+            if (Directory.Exists(Path.Combine(ActiveTabsPath, folderName)))
+                folderName = $"{DateTimeOffset.UtcNow.ToUnixTimeSeconds()}_{tplId}";
+
+            string archivePath = Path.Combine(ActiveTemplatesPath, Path.GetFileName(req.TemplateFile.Trim()));
+            if (!File.Exists(archivePath))
+                throw new FileNotFoundException("Архив шаблона не найден.");
+
+            string activeTargetDir = Path.Combine(ActiveTabsPath, folderName);
+            string dataTargetDir = Path.Combine(ServerConfig.SaveDataDir, folderName);
+
+            Directory.CreateDirectory(activeTargetDir);
+            ExtractArchive(archivePath, activeTargetDir);
+
+            string title = existingEntry?.Title ?? ExtractTabTitle(Path.Combine(activeTargetDir, "tab.html"), folderName);
+            UpdateTabMetaTitle(activeTargetDir, title);
+
+            Directory.CreateDirectory(dataTargetDir);
+            if (Directory.GetFiles(dataTargetDir).Length == 0 && Directory.GetDirectories(dataTargetDir).Length == 0)
+            {
+                MoveUserAssetsToDataDir(activeTargetDir, dataTargetDir, deleteFromSource: true);
+            }
+            else
+            {
+                string localData = Path.Combine(activeTargetDir, "data.json");
+                if (File.Exists(localData)) File.Delete(localData);
+            }
+
+            if (existingEntry == null)
+            {
+                manifestList.Add(new TabManifestEntry
+                {
+                    Id = folderName,
+                    TemplateId = tplId,
+                    Title = title
+                });
+                WriteTabsManifest(manifestList);
+            }
+
+            return "Модуль включен";
+        }
+
 
         public Dictionary<string, string> SaveTabsOrder(List<TabOrderItem> tabs)
         {
@@ -512,21 +583,19 @@ namespace HomeDockServer
             File.WriteAllText(tabHtmlPath, htmlText);
         }
 
-        private (string Name, string Description) ReadTemplateManifest(string filePath, string ext, string defaultName)
+        private JsonObject ReadRawTemplateManifest(string filePath, string ext, string defaultName)
         {
             try
             {
+                string? jsonText = null;
                 if (ext == ".zip")
                 {
                     using ZipArchive archive = ZipFile.OpenRead(filePath);
                     var entry = archive.Entries.FirstOrDefault(e => e.FullName.EndsWith("manifest.json", StringComparison.OrdinalIgnoreCase));
                     if (entry != null)
                     {
-                        using var stream = entry.Open();
-                        using var doc = JsonDocument.Parse(stream);
-                        string name = doc.RootElement.TryGetProperty("name", out var n) ? n.GetString() ?? defaultName : defaultName;
-                        string desc = doc.RootElement.TryGetProperty("description", out var d) ? d.GetString() ?? "" : "";
-                        return (name, desc);
+                        using var reader = new StreamReader(entry.Open());
+                        jsonText = reader.ReadToEnd();
                     }
                 }
                 else if (ext == ".rar")
@@ -540,7 +609,6 @@ namespace HomeDockServer
                             RedirectStandardOutput = true,
                             CreateNoWindow = true
                         };
-
                         using var proc = Process.Start(psi);
                         if (proc != null)
                         {
@@ -548,18 +616,32 @@ namespace HomeDockServer
                             proc.WaitForExit();
                             if (proc.ExitCode == 0 && !string.IsNullOrWhiteSpace(output))
                             {
-                                using var doc = JsonDocument.Parse(output);
-                                string name = doc.RootElement.TryGetProperty("name", out var n) ? n.GetString() ?? defaultName : defaultName;
-                                string desc = doc.RootElement.TryGetProperty("description", out var d) ? d.GetString() ?? "" : "";
-                                return (name, desc);
+                                jsonText = output;
+                                break;
                             }
                         }
+                    }
+                }
+
+                if (!string.IsNullOrWhiteSpace(jsonText))
+                {
+                    var parsed = JsonNode.Parse(jsonText)?.AsObject();
+                    if (parsed != null)
+                    {
+                        if (!parsed.ContainsKey("id")) parsed["id"] = defaultName;
+                        if (!parsed.ContainsKey("name")) parsed["name"] = defaultName;
+                        return parsed;
                     }
                 }
             }
             catch { }
 
-            return (defaultName, string.Empty);
+            return new JsonObject
+            {
+                ["id"] = defaultName,
+                ["name"] = defaultName,
+                ["description"] = ""
+            };
         }
 
         private void ExtractArchive(string archivePath, string targetDir)

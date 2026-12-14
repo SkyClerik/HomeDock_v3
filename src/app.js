@@ -62,19 +62,12 @@ window.DockEvents = (() => {
   return bus;
 })();
 
-
-/**
- * Выбирает случайную строку из массива, исключая ту, что показывалась
- * при прошлой загрузке страницы (если в списке больше 1 элемента).
- */
 function pickRandomSubtitle(subtitles) {
   if (!Array.isArray(subtitles) || subtitles.length === 0) return null;
   if (subtitles.length === 1) return subtitles[0];
 
   const STORAGE_KEY = 'hp_last_subtitle';
   const lastSubtitle = localStorage.getItem(STORAGE_KEY);
-
-  // Отфильтровываем прошлую фразу, чтобы гарантированно выпала новая
   const candidates = subtitles.filter((text) => text !== lastSubtitle);
   const chosen = candidates[Math.floor(Math.random() * candidates.length)];
 
@@ -82,9 +75,6 @@ function pickRandomSubtitle(subtitles) {
   return chosen;
 }
 
-/**
- * Загружает название, версию и случайный подзаголовок из config.py
- */
 async function syncAppInfo() {
   try {
     const res = await fetch('/api/app-info');
@@ -106,15 +96,11 @@ async function syncAppInfo() {
     if (subEl && nextSubtitle) {
       subEl.textContent = nextSubtitle;
     }
-  } catch (e) {
-    // Если сервер недоступен, оставляем стандартный текст из HTML
-  }
+  } catch { }
 }
 
 syncAppInfo();
 
-
-// Хелпер: превращает имя файла ("google.png") в путь внутри папки текущей вкладки, а URL оставляет как есть
 window.resolveTabAsset = function (iconValue, tabDir = window.CURRENT_TAB_DIR) {
   if (!iconValue) return '';
   const val = iconValue.trim();
@@ -124,10 +110,9 @@ window.resolveTabAsset = function (iconValue, tabDir = window.CURRENT_TAB_DIR) {
   return `${tabDir}/${val}`;
 };
 
-// Хелпер: отправка обновленного массива данных в data.json через server
 window.saveTabData = async function (jsonPath, dataArray) {
   const statusText = document.getElementById('status-text');
-  statusText.textContent = 'Сохранение...';
+  if (statusText) statusText.textContent = 'Сохранение...';
   try {
     const res = await fetch('/api/save-data', {
       method: 'POST',
@@ -135,15 +120,16 @@ window.saveTabData = async function (jsonPath, dataArray) {
       body: JSON.stringify({ path: jsonPath, data: dataArray })
     });
     const result = await res.json();
-    statusText.textContent = result.status === 'ok' ? 'Сохранено в JSON' : `Ошибка: ${result.message}`;
+    if (statusText) {
+      statusText.textContent = result.status === 'ok' ? 'Сохранено в JSON' : `Ошибка: ${result.message}`;
+    }
     return result.status === 'ok';
-  } catch (err) {
-    statusText.textContent = 'Нет связи с сервером';
+  } catch {
+    if (statusText) statusText.textContent = 'Нет связи с сервером';
     return false;
   }
 };
 
-// Хелпер: обновление счетчика карточек в шапке
 window.updateDockCounter = function () {
   const tabContent = document.getElementById('tab-content');
   const linkCount = document.getElementById('link-count');
@@ -153,8 +139,6 @@ window.updateDockCounter = function () {
   linkCount.textContent = `${visibleCards.length} элементов`;
 };
 
-
-// Глобальное всплывающее уведомление внизу экрана (по умолчанию на 10 секунд)
 window.showDockToast = function (title, message, duration = 10000) {
   let container = document.getElementById('dock-toast-container');
   if (!container) {
@@ -186,19 +170,15 @@ window.showDockToast = function (title, message, duration = 10000) {
   }
 };
 
-// Автоматический перехват битых картинок (404 / блокировка хостинга) на всех вкладках
-// Загружаем настройку картинки для тоста из manifest.json один раз
 let DOCK_TOAST_ERR_IMG = 'resources/home_image.png';
 fetch('manifest.json')
   .then(r => r.ok ? r.json() : null)
   .then(m => { if (m && m.toast_error_image) DOCK_TOAST_ERR_IMG = m.toast_error_image; })
   .catch(() => { });
 
-// Автоматический перехват битых картинок (404 / блокировка хостинга) на всех вкладках
 window.addEventListener('error', (e) => {
   const target = e.target;
   if (target && target.tagName === 'IMG') {
-    // Защита от зацикливания, если сама картинка тоста не найдена
     if (target.dataset.isToastIcon) return;
     if (target.id === 'yt-preview-img') return;
 
@@ -206,8 +186,6 @@ window.addEventListener('error', (e) => {
     const card = target.closest('.card');
     const titleEl = card ? card.querySelector('.card-title') : null;
     const cardTitle = titleEl ? (titleEl.getAttribute('title') || titleEl.textContent || 'Карточка').trim() : 'Изображение';
-
-    // Генерируем уникальный ID для привязки кнопок в только что созданном тосте
     const actionId = 'toast-act-' + Date.now() + '-' + Math.floor(Math.random() * 1000);
 
     const bodyHtml = `
@@ -226,13 +204,8 @@ window.addEventListener('error', (e) => {
       </div>
     `;
 
-    window.showDockToast(
-      `⚠️ Картинка не загрузилась (${cardTitle})`,
-      bodyHtml,
-      10000
-    );
+    window.showDockToast(`⚠️ Картинка не загрузилась (${cardTitle})`, bodyHtml, 10000);
 
-    // Навешиваем обработчики на кнопки внутри созданного тоста
     const actBox = document.getElementById(actionId);
     if (actBox && card) {
       const btnLocate = actBox.querySelector('[data-act="locate"]');
@@ -266,13 +239,9 @@ window.addEventListener('error', (e) => {
   }
 }, true);
 
-
-
 document.addEventListener('DOMContentLoaded', () => {
   const sidebarNav = document.getElementById('sidebar-nav');
   const tabContent = document.getElementById('tab-content');
-  const themeSelect = document.getElementById('theme-select');
-  const themeLink = document.getElementById('theme-link');
   const searchInput = document.getElementById('search-input');
   const statusText = document.getElementById('status-text');
 
@@ -286,7 +255,7 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   }
 
-  async function applyTabWallpaper(tabDir) {
+    async function applyTabWallpaper(tabDir) {
     try {
       const res = await fetch(`/api/tab-wallpaper?dir=${encodeURIComponent(tabDir)}`);
       const data = await res.json();
@@ -300,17 +269,14 @@ document.addEventListener('DOMContentLoaded', () => {
         };
         img.src = data.url;
       } else {
-        // Возвращаем дефолтные обои из активного CSS-файла темы
         document.body.style.backgroundImage = '';
       }
-    } catch (e) {
+    } catch {
       document.body.style.backgroundImage = '';
     }
   }
 
-  // Новая функция: сама подключает tab.css и tab.js из папки текущей вкладки
   function loadTabAssets(tabDir) {
-    // 1. Подключаем стили вкладки
     let tabCss = document.getElementById('dynamic-tab-css');
     if (!tabCss) {
       tabCss = document.createElement('link');
@@ -320,7 +286,6 @@ document.addEventListener('DOMContentLoaded', () => {
     }
     tabCss.href = `${tabDir}/tab.css?v=${Date.now()}`;
 
-    // 2. Подключаем скрипт вкладки
     const oldScript = document.getElementById('dynamic-tab-js');
     if (oldScript) oldScript.remove();
 
@@ -342,7 +307,6 @@ document.addEventListener('DOMContentLoaded', () => {
       tabContent.innerHTML = await response.text();
       executeTabScripts(tabContent);
 
-      // Автоматически грузим стили и скрипт из актуальной папки
       loadTabAssets(tabObj.dir);
       window.mountCSharpUi('init');
 
@@ -350,7 +314,7 @@ document.addEventListener('DOMContentLoaded', () => {
       searchInput.value = '';
       window.updateDockCounter();
       statusText.textContent = 'Готово к работе';
-    } catch (err) {
+    } catch {
       tabContent.innerHTML = `<div style="padding: 20px; color: #ff5555;">
         Ошибка загрузки <b>${tabObj.file}</b>.
       </div>`;
@@ -358,294 +322,57 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   }
 
-  let isSidebarEditMode = false;
   let cachedTabs = [];
 
   function renderSidebar() {
     sidebarNav.innerHTML = '';
 
-    // Панель управления режимом редактирования меню
+    if (window.HubSettings?.isActive()) {
+      window.HubSettings.renderSidebarEditMode(sidebarNav, cachedTabs);
+      return;
+    }
+
     const editBar = document.createElement('div');
     editBar.className = 'sidebar-edit-bar';
 
-    if (!isSidebarEditMode) {
-      const editBtn = document.createElement('button');
-      editBtn.className = 'sidebar-mode-btn';
-      editBtn.textContent = '✏️ Меню';
-      editBtn.title = 'Изменить порядок и названия вкладок';
-      editBtn.onclick = () => {
-        isSidebarEditMode = true;
-        renderSidebar();
-      };
-      editBar.appendChild(editBtn);
-    } else {
-      const saveBtn = document.createElement('button');
-      saveBtn.className = 'sidebar-mode-btn save';
-      saveBtn.textContent = '💾 Сохранить';
-      saveBtn.onclick = async () => {
-        // Собираем актуальные названия из инпутов в текущем порядке DOM
-        const editRows = Array.from(sidebarNav.querySelectorAll('.tab-edit-item'));
-        const updatedList = editRows.map(row => ({
-          id: row.dataset.tabId,
-          title: row.querySelector('.tab-edit-input').value.trim() || row.dataset.tabId
-        }));
-
-        saveBtn.disabled = true;
-        saveBtn.textContent = '...';
-        statusText.textContent = 'Сохранение меню...';
-
-        try {
-          const res = await fetch('/api/save-tabs-order', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ tabs: updatedList })
-          });
-          const result = await res.json();
-          if (result.status === 'ok') {
-            const oldActive = localStorage.getItem('homedock-active-tab');
-            if (oldActive && result.renamed && result.renamed[oldActive]) {
-              localStorage.setItem('homedock-active-tab', result.renamed[oldActive]);
-            }
-            isSidebarEditMode = false;
-            await initTabs();
-            statusText.textContent = 'Меню сохранено';
-          } else {
-            alert('Ошибка сохранения: ' + (result.message || 'неизвестно'));
-            saveBtn.disabled = false;
-            saveBtn.textContent = '💾 Сохранить';
-          }
-        } catch (e) {
-          alert('Нет связи с server');
-          saveBtn.disabled = false;
-          saveBtn.textContent = '💾 Сохранить';
-        }
-      };
-
-      const cancelBtn = document.createElement('button');
-      cancelBtn.className = 'sidebar-mode-btn';
-      cancelBtn.textContent = '✕';
-      cancelBtn.title = 'Отменить изменения';
-      cancelBtn.onclick = () => {
-        isSidebarEditMode = false;
-        renderSidebar();
-      };
-
-      editBar.appendChild(saveBtn);
-      editBar.appendChild(cancelBtn);
-    }
-
+    const editBtn = document.createElement('button');
+    editBtn.className = 'sidebar-mode-btn';
+    editBtn.textContent = '✏️ Меню';
+    editBtn.title = 'Настройки, модули и порядок вкладок';
+    editBtn.onclick = () => {
+      window.HubSettings?.enterEditMode(sidebarNav, cachedTabs);
+    };
+    editBar.appendChild(editBtn);
     sidebarNav.appendChild(editBar);
 
     if (!cachedTabs || cachedTabs.length === 0) {
       const emptyMsg = document.createElement('div');
       emptyMsg.style.cssText = 'opacity: 0.5; font-size: 13px; padding: 10px;';
-      emptyMsg.textContent = 'Создайте папку в tabs/ с файлом tab.html';
+      emptyMsg.textContent = 'Нажмите «✏️ Меню», чтобы создать вкладки';
       sidebarNav.appendChild(emptyMsg);
       return;
     }
 
-    // Обычный режим просмотра вкладок
-    if (!isSidebarEditMode) {
-      const savedTabId = localStorage.getItem('homedock-active-tab');
-      cachedTabs.forEach(tab => {
-        const btn = document.createElement('button');
-        btn.className = 'tab-btn';
-        if (savedTabId === tab.id) btn.classList.add('active');
-        btn.dataset.tabId = tab.id;
-        btn.textContent = tab.title;
-        btn.title = tab.title;
-
-        btn.addEventListener('click', () => {
-          document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
-          btn.classList.add('active');
-          loadTabContent(tab);
-        });
-
-        sidebarNav.appendChild(btn);
-      });
-      return;
-    }
-
-    // Режим редактирования (Drag & Drop + Input)
-    let draggedRow = null;
-
+    const savedTabId = localStorage.getItem('homedock-active-tab');
     cachedTabs.forEach(tab => {
-      const row = document.createElement('div');
-      row.className = 'tab-edit-item';
-      row.dataset.tabId = tab.id;
-      row.draggable = true;
+      const btn = document.createElement('button');
+      btn.className = 'tab-btn';
+      if (savedTabId === tab.id) btn.classList.add('active');
+      btn.dataset.tabId = tab.id;
+      btn.textContent = tab.title;
+      btn.title = tab.title;
 
-      row.innerHTML = `
-        <span class="tab-drag-grip" title="Перетащить">⋮⋮</span>
-        <input type="text" class="tab-edit-input" value="${tab.title.replace(/"/g, '&quot;')}">
-      `;
-
-      // Чтобы выделение текста мышкой в input не запускало перетаскивание блока
-      const input = row.querySelector('.tab-edit-input');
-      input.addEventListener('focus', () => { row.draggable = false; });
-      input.addEventListener('blur', () => { row.draggable = true; });
-
-      row.addEventListener('dragstart', (e) => {
-        draggedRow = row;
-        e.dataTransfer.effectAllowed = 'move';
-        setTimeout(() => row.classList.add('dragging'), 0);
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        loadTabContent(tab);
       });
 
-      row.addEventListener('dragover', (e) => {
-        if (!draggedRow || draggedRow === row) return;
-        e.preventDefault();
-        const rect = row.getBoundingClientRect();
-        const isBottom = (e.clientY - rect.top) > rect.height / 2;
-        row.classList.remove('drag-over-top', 'drag-over-bottom');
-        row.classList.add(isBottom ? 'drag-over-bottom' : 'drag-over-top');
-      });
-
-      row.addEventListener('dragleave', () => {
-        row.classList.remove('drag-over-top', 'drag-over-bottom');
-      });
-
-      row.addEventListener('drop', (e) => {
-        e.preventDefault();
-        row.classList.remove('drag-over-top', 'drag-over-bottom');
-        if (!draggedRow || draggedRow === row) return;
-
-        const rect = row.getBoundingClientRect();
-        const isBottom = (e.clientY - rect.top) > rect.height / 2;
-        if (isBottom) {
-          row.after(draggedRow);
-        } else {
-          row.before(draggedRow);
-        }
-      });
-
-      row.addEventListener('dragend', () => {
-        row.classList.remove('dragging');
-        sidebarNav.querySelectorAll('.tab-edit-item').forEach(el => {
-          el.classList.remove('drag-over-top', 'drag-over-bottom');
-        });
-        draggedRow = null;
-      });
-
-      sidebarNav.appendChild(row);
+      sidebarNav.appendChild(btn);
     });
-
-    // Зона корзины внизу левой панели (появляется только в режиме редактирования)
-    const trashZone = document.createElement('div');
-    trashZone.className = 'sidebar-trash-zone';
-    trashZone.innerHTML = '🗑️ Перетащите вкладку сюда<br><span style="font-size:10.5px; opacity:0.75; font-weight:400;">для удаления</span>';
-
-    trashZone.addEventListener('dragover', (e) => {
-      if (!draggedRow) return;
-      e.preventDefault();
-      e.dataTransfer.dropEffect = 'move';
-      trashZone.classList.add('drag-over');
-    });
-
-    trashZone.addEventListener('dragleave', () => {
-      trashZone.classList.remove('drag-over');
-    });
-
-    trashZone.addEventListener('drop', (e) => {
-      e.preventDefault();
-      trashZone.classList.remove('drag-over');
-      if (!draggedRow) return;
-
-      const tabId = draggedRow.dataset.tabId;
-      const currentTitle = draggedRow.querySelector('.tab-edit-input').value.trim() || tabId;
-      openTabDeleteModal(tabId, currentTitle);
-    });
-
-    sidebarNav.appendChild(trashZone);
   }
 
-  // Модальное окно подтверждения удаления вкладки
-  function openTabDeleteModal(tabId, tabTitle) {
-    let backdrop = document.getElementById('tab-delete-modal-backdrop');
-    if (!backdrop) {
-      backdrop = document.createElement('div');
-      backdrop.id = 'tab-delete-modal-backdrop';
-      backdrop.className = 'tab-del-backdrop';
-      document.body.appendChild(backdrop);
-    }
-
-    backdrop.innerHTML = `
-      <div class="tab-del-modal">
-        <h3>🗑️ Удаление вкладки</h3>
-        <div style="font-size: 13px; color: #cbd5e1; line-height: 1.45;">
-          Вы собираетесь удалить вкладку <b style="color: #fff;">${tabTitle}</b>
-          <span style="opacity: 0.6; font-size: 11.5px;">(папка: ${tabId})</span>.
-        </div>
-
-        <div class="tab-del-box">
-          <div style="font-size: 12px; font-weight: 600; color: #7dd3fc;">Вариант 1: Безопасное скрытие</div>
-          <div style="font-size: 11.5px; color: #94a3b8;">Перенести папку вкладки во временную папку <code>backups/deleted_tabs/</code>.</div>
-          <button type="button" class="tab-del-btn-trash" id="btn-del-tab-trash">📦 Переместить в корзину</button>
-        </div>
-
-        <div class="tab-del-box danger">
-          <div style="font-size: 12px; font-weight: 600; color: #fda4af;">Вариант 2: Безвозвратное удаление</div>
-          <div style="font-size: 11.5px; color: #94a3b8;">
-            Все ссылки, картинки и обои внутри вкладки будут стерты навсегда. Введите название <b style="color:#fff;">${tabTitle}</b> для разблокировки кнопки:
-          </div>
-          <input type="text" class="tab-del-input" id="input-confirm-tab-name" placeholder="Введите точное название вкладки...">
-          <button type="button" class="tab-del-btn-perm" id="btn-del-tab-perm" disabled>🔥 Удалить навсегда</button>
-        </div>
-
-        <div style="display: flex; justify-content: flex-end;">
-          <button type="button" class="srv-btn" id="btn-del-tab-cancel">Отмена</button>
-        </div>
-      </div>
-    `;
-
-    backdrop.classList.add('open');
-
-    const closeModal = () => backdrop.classList.remove('open');
-    document.getElementById('btn-del-tab-cancel').onclick = closeModal;
-    backdrop.onclick = (e) => { if (e.target === backdrop) closeModal(); };
-
-    const confirmInput = document.getElementById('input-confirm-tab-name');
-    const permBtn = document.getElementById('btn-del-tab-perm');
-    const trashBtn = document.getElementById('btn-del-tab-trash');
-
-    confirmInput.addEventListener('input', () => {
-      permBtn.disabled = confirmInput.value.trim() !== tabTitle;
-    });
-
-    async function executeDelete(mode) {
-      trashBtn.disabled = true;
-      permBtn.disabled = true;
-      statusText.textContent = 'Удаление вкладки...';
-
-      try {
-        const res = await fetch('/api/delete-tab', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ id: tabId, mode })
-        });
-        const result = await res.json();
-        if (result.status === 'ok') {
-          closeModal();
-          if (localStorage.getItem('homedock-active-tab') === tabId) {
-            localStorage.removeItem('homedock-active-tab');
-          }
-          isSidebarEditMode = false;
-          await initTabs();
-          statusText.textContent = result.message || 'Вкладка удалена';
-        } else {
-          alert('Ошибка: ' + (result.message || 'не удалось удалить'));
-          trashBtn.disabled = false;
-        }
-      } catch (e) {
-        alert('Нет связи с server');
-        trashBtn.disabled = false;
-      }
-    }
-
-    trashBtn.onclick = () => executeDelete('trash');
-    permBtn.onclick = () => executeDelete('permanent');
-  }
-
-  async function initTabs() {
+  async function initTabs(keepSettingsOpen = false) {
     try {
       const res = await fetch('/api/tabs');
       const allTabs = await res.json();
@@ -658,7 +385,6 @@ document.addEventListener('DOMContentLoaded', () => {
 
       const visibleTabs = [];
 
-      // Читаем manifest.json каждой вкладки: запускаем bg.js и проверяем tabVisible
       await Promise.all(allTabs.map(async (tab) => {
         const dir = tab.dir || tab.id;
         let manifest = { tabVisible: true, hasBg: false };
@@ -669,9 +395,8 @@ document.addEventListener('DOMContentLoaded', () => {
             const parsed = await manifestRes.json();
             manifest = Object.assign(manifest, parsed);
           }
-        } catch (e) { /* для вкладок без manifest.json оставляем tabVisible: true */ }
+        } catch { }
 
-        // 1. Запуск фонового скрипта bg.js
         if (manifest.hasBg && dir && !window[`__bgLoaded_${dir}`]) {
           window[`__bgLoaded_${dir}`] = true;
           const bgScript = document.createElement('script');
@@ -679,14 +404,17 @@ document.addEventListener('DOMContentLoaded', () => {
           document.body.appendChild(bgScript);
         }
 
-        // 2. Включаем в боковое меню только если tabVisible !== false
         if (manifest.tabVisible !== false) {
           visibleTabs.push(tab);
         }
       }));
 
-      // Сохраняем исходный порядок вкладок, который вернул сервер
       cachedTabs = allTabs.filter(t => visibleTabs.includes(t));
+
+      if (keepSettingsOpen && window.HubSettings?.isActive()) {
+        renderSidebar();
+        return;
+      }
 
       if (cachedTabs.length === 0) {
         renderSidebar();
@@ -699,15 +427,20 @@ document.addEventListener('DOMContentLoaded', () => {
 
       renderSidebar();
       loadTabContent(tabToOpen);
-    } catch (err) {
+    } catch {
       sidebarNav.innerHTML = '<div style="color: #ff5555; font-size: 13px; padding: 10px;">Нет связи с сервером</div>';
       statusText.textContent = 'Сервер недоступен';
     }
   }
 
+  if (window.HubSettings) {
+    window.HubSettings.setReloadCallback(async (_, keepOpen = false) => {
+      await initTabs(keepOpen);
+    });
+  }
+
   initTabs();
 
-  // Живой поиск + Ctrl+K
   document.addEventListener('keydown', (e) => {
     if ((e.ctrlKey || e.metaKey) && (e.code === 'KeyK' || e.key.toLowerCase() === 'k')) {
       e.preventDefault();
@@ -734,11 +467,8 @@ document.addEventListener('DOMContentLoaded', () => {
     });
     window.updateDockCounter();
   });
-
-
 });
 
-// Запуск программ
 async function runLocalApp(exePath, args = '') {
   const statusText = document.getElementById('status-text');
   statusText.textContent = `Запуск: ${exePath}...`;
@@ -750,12 +480,11 @@ async function runLocalApp(exePath, args = '') {
     });
     const data = await res.json();
     statusText.textContent = data.status === 'ok' ? `Запущено: ${exePath}` : `Ошибка: ${data.message}`;
-  } catch (err) {
+  } catch {
     statusText.textContent = 'Нет связи с server';
   }
 }
 
-// Управление сервером
 async function controlServer(action) {
   const statusText = document.getElementById('status-text');
   const statusDot = document.querySelector('.status-dot');
@@ -770,7 +499,6 @@ async function controlServer(action) {
   }
 }
 
-// Глобальный мост: вызов C#-скрипта текущей (или указанной) вкладки
 window.runTabCSharp = async function (actionName, payloadObj = {}, explicitModuleKey = null) {
   const moduleKey = explicitModuleKey || (window.CURRENT_TAB_DIR || '').split('/').pop();
 
@@ -829,7 +557,7 @@ window.mountCSharpUi = async function (actionName = 'init', extraPayload = {}, e
     return false;
   }
 
-  if (!res.data || !res.data.renderHtml) {
+    if (!res.data || !res.data.renderHtml) {
     console.warn(`[C# Module: ${actionName}] Сервер не вернул renderHtml:`, res);
     return false;
   }
@@ -842,7 +570,6 @@ window.mountCSharpUi = async function (actionName = 'init', extraPayload = {}, e
 
   renderTarget.innerHTML = res.data.renderHtml;
 
-  // Привязка кнопок
   const buttons = renderTarget.querySelectorAll('[data-cs-action]');
   for (let i = 0; i < buttons.length; i++) {
     const btn = buttons[i];
@@ -854,7 +581,6 @@ window.mountCSharpUi = async function (actionName = 'init', extraPayload = {}, e
     };
   }
 
-  // Привязка событий изменения (Slider, DropdownField, Toggle, TextField)
   const changeEls = renderTarget.querySelectorAll('[data-cs-change]');
   for (let i = 0; i < changeEls.length; i++) {
     const el = changeEls[i];
@@ -867,5 +593,3 @@ window.mountCSharpUi = async function (actionName = 'init', extraPayload = {}, e
 
   return true;
 };
-
-

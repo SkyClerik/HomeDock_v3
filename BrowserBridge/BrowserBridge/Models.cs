@@ -1,7 +1,7 @@
 ﻿namespace HomeDockServer
 {
     public record TabInfo(string Id, string Dir, string File, string Title);
-    public record TemplateMetadata(string File, string Name, string Description);
+    public record ToggleModuleRequest(string TemplateFile, string TemplateId, bool Enabled);
     public record TabOrderItem(string Id, string Title);
     public record SaveTabsOrderRequest(List<TabOrderItem> Tabs);
     public record DeleteTabRequest(string Id, string Mode = "trash");

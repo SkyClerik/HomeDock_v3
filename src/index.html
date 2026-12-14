@@ -7,9 +7,9 @@
   <link rel="icon" type="image/png" href="resources/home_image.png?v=2">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="referrer" content="no-referrer">
-  <!-- Подключаем тему стили настроек -->
+  <!-- Подключаем тему и стили настроек -->
   <link id="theme-link" rel="stylesheet" href="resources/styles-gx.css">
-  <link rel="stylesheet" href="settings.css">
+  <link rel="stylesheet" href="settings/hub-settings.css">
   <link rel="stylesheet" href="yt-helper.css">
 </head>
 
@@ -40,8 +40,7 @@
 
         <div class="srv-controls">
           <button class="srv-btn" id="btn-open-yt" title="YouTube Video Info">📺</button>
-          <button class="srv-btn" id="btn-open-tabSettings" title="Вкладки">📑</button>
-          <button class="srv-btn" id="btn-open-settings" title="Настройки">⚙️</button>
+          <button class="srv-btn" id="btn-open-settings" title="Настройки" onclick="document.querySelector('.sidebar-mode-btn')?.click()">⚙️</button>
           <button class="srv-btn" onclick="controlServer('restart')" title="Перезапустить сервер">🔄</button>
           <button class="srv-btn danger" onclick="controlServer('shutdown')" title="Выключить сервер">🛑</button>
         </div>
@@ -70,9 +69,9 @@
   </div>
 
   <script src="marked.umd.js"></script>
+  <script src="settings/theme-manager.js"></script>
+  <script src="settings/hub-settings.js"></script>
   <script src="app.js"></script>
-  <script src="settings.js"></script>
-  <script src="tab-manager.js"></script>
   <script src="tutorial.js"></script>
   <script src="yt-helper.js"></script>
 </body>

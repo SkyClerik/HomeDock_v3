@@ -44,7 +44,27 @@ namespace HomeDockServer
             });
 
             // 4. Список шаблонов
-            app.MapGet("/api/templates", (TabService tabService) => Results.Ok(tabService.GetTemplates()));
+            app.MapGet("/api/templates", (TabService tabs) => Results.Ok(tabs.GetTemplates()));
+
+            app.MapGet("/api/tabs-manifest", () =>
+            {
+                if (!File.Exists(ServerConfig.TabsManifestPath))
+                    return Results.Text("{\"tabs\":[]}", "application/json");
+                return Results.Text(File.ReadAllText(ServerConfig.TabsManifestPath), "application/json");
+            });
+
+            app.MapPost("/api/toggle-module", (ToggleModuleRequest req, TabService tabs) =>
+            {
+                try
+                {
+                    string msg = tabs.ToggleSingleInstanceModule(req);
+                    return Results.Ok(new { status = "ok", message = msg });
+                }
+                catch (Exception ex)
+                {
+                    return Results.Ok(new { status = "error", message = ex.Message });
+                }
+            });
 
             // 5. Отдача локальной картинки с любого диска ПК
             app.MapGet("/api/local-image", (string? path) =>
