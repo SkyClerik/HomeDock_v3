@@ -184,12 +184,18 @@ namespace HomeDockLauncher
             return DefaultSaveDir;
         }
 
-        public async Task<(bool HasUpdate, string RemoteVersion, VersionManifest LocalManifest)> CheckUpdateAsync()
+        public async Task<(bool HasUpdate, string RemoteVersion, VersionManifest LocalManifest, string RawJson)> CheckUpdateAsync()
         {
             string? currentDir = FindLatestVersionDir();
             var local = currentDir != null ? ReadManifest(currentDir) : new VersionManifest();
 
-            string manifestUrl = local.UpdateManifestUrl;
+            string manifestUrl = !string.IsNullOrWhiteSpace(local.UpdateManifestUrl)
+                ? local.UpdateManifestUrl.Trim()
+                : $"{local.Repository.TrimEnd('/')}/raw/refs/heads/{local.UpdateBranch}/Main/HomeDock/manifest.json";
+
+            if (!Uri.TryCreate(manifestUrl, UriKind.Absolute, out _))
+                throw new InvalidOperationException($"Некорректный URL манифеста: '{manifestUrl}'");
+
             string json = await _http.GetStringAsync($"{manifestUrl}?t={DateTimeOffset.UtcNow.ToUnixTimeSeconds()}");
 
             using var doc = JsonDocument.Parse(json);
@@ -198,8 +204,9 @@ namespace HomeDockLauncher
                 : "0.0.0";
 
             bool hasUpdate = currentDir == null || ParseVersion(remoteVer) > ParseVersion(local.Version);
-            return (hasUpdate, remoteVer, local);
+            return (hasUpdate, remoteVer, local, json);
         }
+
 
         public async Task<string> DownloadAndBuildNewVersionAsync(VersionManifest localManifest, Action<string> onStatus)
         {

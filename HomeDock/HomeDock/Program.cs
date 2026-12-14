@@ -41,7 +41,20 @@ namespace HomeDockLauncher
         [STAThread]
         public static void Main(string[] args)
         {
+            AppDomain.CurrentDomain.UnhandledException += (_, e) =>
+            {
+                _statusText = $"Критическая ошибка: {(e.ExceptionObject as Exception)?.Message}";
+                PushStateToUi();
+            };
+            TaskScheduler.UnobservedTaskException += (_, e) =>
+            {
+                e.SetObserved();
+                _statusText = $"Ошибка фоновой задачи: {e.Exception.InnerException?.Message ?? e.Exception.Message}";
+                PushStateToUi();
+            };
+
             _activeVersionDir = _releaseMgr.FindLatestVersionDir() ?? string.Empty;
+
             if (!string.IsNullOrEmpty(_activeVersionDir))
                 _manifest = _releaseMgr.ReadManifest(_activeVersionDir);
 
@@ -274,18 +287,23 @@ namespace HomeDockLauncher
 
             try
             {
-                var (hasUpdate, remoteVer, local) = await _releaseMgr.CheckUpdateAsync();
+                var (hasUpdate, remoteVer, local, rawJson) = await _releaseMgr.CheckUpdateAsync();
                 _hasUpdateAvailable = hasUpdate;
+                string preview = rawJson.Replace("\r", "").Replace("\n", " ").Trim();
+                if (preview.Length > 140) preview = preview[..140] + "...";
+
                 _updateInfo = hasUpdate
-                ? $"Доступна новая версия v{remoteVer} (текущая v{local.Version})"
-                : $"Установлена актуальная версия v{local.Version}";
+                    ? $"Доступна v{remoteVer} (текущая v{local.Version}) | Ответ: {preview}"
+                    : $"Актуальная v{local.Version} | Ответ: {preview}";
             }
             catch (Exception ex)
             {
                 _updateInfo = $"Ошибка проверки: {ex.Message}";
             }
+
             PushStateToUi();
         }
+
 
         private static async Task InstallUpdateAsync()
         {
