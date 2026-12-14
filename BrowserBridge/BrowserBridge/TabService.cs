@@ -306,10 +306,8 @@ namespace HomeDockServer
 
         private void EnsureMigratedToUnifiedManifest()
         {
-            if (File.Exists(ServerConfig.TabsManifestPath))
-                return;
-
-            var migratedList = new List<TabManifestEntry>();
+            var manifestList = ReadTabsManifest();
+            var knownIds = new HashSet<string>(manifestList.Select(x => x.Id), StringComparer.OrdinalIgnoreCase);
             Directory.CreateDirectory(ServerConfig.SaveDataDir);
 
             string legacySaveTabs = Path.Combine(ServerConfig.SaveRootDir, "tabs");
@@ -326,64 +324,69 @@ namespace HomeDockServer
                     candidateFolders.Add(Path.GetFileName(d));
             }
 
+            bool changed = false;
+
             foreach (string folderName in candidateFolders.OrderBy(x => x))
             {
                 string activeDir = Path.Combine(ActiveTabsPath, folderName);
                 string legacyDir = Path.Combine(legacySaveTabs, folderName);
                 string targetDataDir = Path.Combine(ServerConfig.SaveDataDir, folderName);
 
-                string title = File.Exists(Path.Combine(activeDir, "tab.html"))
-                    ? ExtractTabTitle(Path.Combine(activeDir, "tab.html"), folderName)
-                    : folderName;
-
-                string templateId = Directory.Exists(activeDir)
-                    ? ReadTemplateIdFromFolder(activeDir)
-                    : string.Empty;
-
-                string oldStateFile = Path.Combine(legacyDir, "tab_state.json");
-                if (File.Exists(oldStateFile))
-                {
-                    try
-                    {
-                        using var doc = JsonDocument.Parse(File.ReadAllText(oldStateFile));
-                        if (doc.RootElement.TryGetProperty("template_id", out var tid) && !string.IsNullOrWhiteSpace(tid.GetString()))
-                            templateId = tid.GetString()!;
-                        if (doc.RootElement.TryGetProperty("title", out var t) && !string.IsNullOrWhiteSpace(t.GetString()))
-                            title = t.GetString()!;
-                    }
-                    catch { }
-                }
-
                 Directory.CreateDirectory(targetDataDir);
 
-                CopyUserAssetsToDataDir(activeDir, targetDataDir);
-                CopyUserAssetsToDataDir(legacyDir, targetDataDir);
+                // Переносим пользовательские файлы в Save/data/<id> и удаляем дубли из activeDir
+                MoveUserAssetsToDataDir(activeDir, targetDataDir, deleteFromSource: true);
+                MoveUserAssetsToDataDir(legacyDir, targetDataDir, deleteFromSource: true);
 
-                migratedList.Add(new TabManifestEntry
+                if (!knownIds.Contains(folderName))
                 {
-                    Id = folderName,
-                    TemplateId = templateId,
-                    Title = title
-                });
+                    string title = File.Exists(Path.Combine(activeDir, "tab.html"))
+                        ? ExtractTabTitle(Path.Combine(activeDir, "tab.html"), folderName)
+                        : folderName;
+
+                    string templateId = Directory.Exists(activeDir)
+                        ? ReadTemplateIdFromFolder(activeDir)
+                        : string.Empty;
+
+                    manifestList.Add(new TabManifestEntry
+                    {
+                        Id = folderName,
+                        TemplateId = templateId,
+                        Title = title
+                    });
+                    knownIds.Add(folderName);
+                    changed = true;
+                }
             }
 
-            WriteTabsManifest(migratedList);
+            if (changed || !File.Exists(ServerConfig.TabsManifestPath))
+                WriteTabsManifest(manifestList);
         }
 
-        private static void CopyUserAssetsToDataDir(string sourceDir, string targetDataDir)
+        private static void MoveUserAssetsToDataDir(string sourceDir, string targetDataDir, bool deleteFromSource)
         {
             if (!Directory.Exists(sourceDir))
                 return;
 
             string dataJson = Path.Combine(sourceDir, "data.json");
             if (File.Exists(dataJson))
-                File.Copy(dataJson, Path.Combine(targetDataDir, "data.json"), true);
+            {
+                string dstJson = Path.Combine(targetDataDir, "data.json");
+                if (!File.Exists(dstJson))
+                    File.Copy(dataJson, dstJson, true);
+                if (deleteFromSource)
+                    File.Delete(dataJson);
+            }
 
             foreach (string subFolderName in new[] { "wallpapers", "images" })
             {
                 string srcSub = Path.Combine(sourceDir, subFolderName);
                 if (Directory.Exists(srcSub))
+                {
                     CopyDirectoryRecursive(srcSub, Path.Combine(targetDataDir, subFolderName));
+                    if (deleteFromSource)
+                        Directory.Delete(srcSub, true);
+                }
             }
         }
 
