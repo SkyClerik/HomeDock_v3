@@ -189,9 +189,10 @@ namespace HomeDockLauncher
             string? currentDir = FindLatestVersionDir();
             var local = currentDir != null ? ReadManifest(currentDir) : new VersionManifest();
 
+            string repo = local.Repository.TrimEnd('/');
             string manifestUrl = !string.IsNullOrWhiteSpace(local.UpdateManifestUrl)
                 ? local.UpdateManifestUrl
-                : $"{local.Repository.Replace("https://github.com", "https://githubusercontent.com")}/refs/heads/{local.UpdateBranch}/manifest.json";
+                : $"{repo}/raw/refs/heads/{local.UpdateBranch}/Main/HomeDock/manifest.json";
 
             string json = await _http.GetStringAsync($"{manifestUrl}?t={DateTimeOffset.UtcNow.ToUnixTimeSeconds()}");
             using var doc = JsonDocument.Parse(json);
