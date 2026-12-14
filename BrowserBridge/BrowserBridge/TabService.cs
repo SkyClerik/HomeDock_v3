@@ -40,13 +40,18 @@ namespace HomeDockServer
             if (!Directory.Exists(ActiveTabsPath))
                 return result;
 
+            var disabledModules = ReadDisabledModulesSet();
+
             foreach (string folderPath in Directory.GetDirectories(ActiveTabsPath).OrderBy(x => x))
             {
+                string folderName = Path.GetFileName(folderPath);
+                if (disabledModules.Contains(folderName))
+                    continue;
+
                 string tabFile = Path.Combine(folderPath, "tab.html");
                 if (!File.Exists(tabFile))
                     continue;
 
-                string folderName = Path.GetFileName(folderPath);
                 string title = ExtractTabTitle(tabFile, folderName);
 
                 result.Add(new TabInfo(
@@ -107,73 +112,89 @@ namespace HomeDockServer
 
         public string ToggleSingleInstanceModule(ToggleModuleRequest req)
         {
-            string tplId = Regex.Replace(req.TemplateId.Trim(), @"[^a-zA-Z0-9_\-]", "_");
-            if (string.IsNullOrWhiteSpace(tplId))
-                throw new ArgumentException("Не указан id шаблона.");
+            string folderId = Path.GetFileName(req.FolderId.Trim());
+            if (string.IsNullOrWhiteSpace(folderId))
+                throw new ArgumentException("Не указан id модуля.");
 
-            var manifestList = ReadTabsManifest();
-            var existingEntry = manifestList.FirstOrDefault(x =>
-                string.Equals(x.TemplateId, tplId, StringComparison.OrdinalIgnoreCase));
+            JsonObject settingsObj = File.Exists(ServerConfig.SaveSettingsPath)
+                ? JsonNode.Parse(File.ReadAllText(ServerConfig.SaveSettingsPath))?.AsObject() ?? new JsonObject()
+                : new JsonObject();
 
-            if (!req.Enabled)
-            {
-                if (existingEntry != null)
-                {
-                    string activeDir = Path.Combine(ActiveTabsPath, existingEntry.Id);
-                    if (Directory.Exists(activeDir))
-                        Directory.Delete(activeDir, true);
+            var disabledArr = settingsObj["disabledModules"] as JsonArray ?? new JsonArray();
+            var list = disabledArr.Select(x => x?.ToString() ?? "")
+                                  .Where(x => !string.IsNullOrWhiteSpace(x))
+                                  .ToHashSet(StringComparer.OrdinalIgnoreCase);
 
-                    manifestList.Remove(existingEntry);
-                    WriteTabsManifest(manifestList);
-                }
-                return "Модуль отключен (данные сохранены)";
-            }
-
-            if (existingEntry != null && Directory.Exists(Path.Combine(ActiveTabsPath, existingEntry.Id)))
-                return "Модуль уже активен";
-
-            string folderName = existingEntry?.Id ?? $"20_{tplId}";
-            if (Directory.Exists(Path.Combine(ActiveTabsPath, folderName)))
-                folderName = $"{DateTimeOffset.UtcNow.ToUnixTimeSeconds()}_{tplId}";
-
-            string archivePath = Path.Combine(ActiveTemplatesPath, Path.GetFileName(req.TemplateFile.Trim()));
-            if (!File.Exists(archivePath))
-                throw new FileNotFoundException("Архив шаблона не найден.");
-
-            string activeTargetDir = Path.Combine(ActiveTabsPath, folderName);
-            string dataTargetDir = Path.Combine(ServerConfig.SaveDataDir, folderName);
-
-            Directory.CreateDirectory(activeTargetDir);
-            ExtractArchive(archivePath, activeTargetDir);
-
-            string title = existingEntry?.Title ?? ExtractTabTitle(Path.Combine(activeTargetDir, "tab.html"), folderName);
-            UpdateTabMetaTitle(activeTargetDir, title);
-
-            Directory.CreateDirectory(dataTargetDir);
-            if (Directory.GetFiles(dataTargetDir).Length == 0 && Directory.GetDirectories(dataTargetDir).Length == 0)
-            {
-                MoveUserAssetsToDataDir(activeTargetDir, dataTargetDir, deleteFromSource: true);
-            }
+            if (req.Enabled)
+                list.Remove(folderId);
             else
-            {
-                string localData = Path.Combine(activeTargetDir, "data.json");
-                if (File.Exists(localData)) File.Delete(localData);
-            }
+                list.Add(folderId);
 
-            if (existingEntry == null)
-            {
-                manifestList.Add(new TabManifestEntry
-                {
-                    Id = folderName,
-                    TemplateId = tplId,
-                    Title = title
-                });
-                WriteTabsManifest(manifestList);
-            }
+            var newArr = new JsonArray();
+            foreach (var item in list.OrderBy(x => x))
+                newArr.Add(item);
 
-            return "Модуль включен";
+            settingsObj["disabledModules"] = newArr;
+
+            var jsonOpts = new JsonSerializerOptions
+            {
+                WriteIndented = true,
+                Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping,
+                TypeInfoResolver = new System.Text.Json.Serialization.Metadata.DefaultJsonTypeInfoResolver()
+            };
+            File.WriteAllText(ServerConfig.SaveSettingsPath, settingsObj.ToJsonString(jsonOpts));
+
+            return req.Enabled ? "Модуль включен" : "Модуль отключен (данные сохранены)";
         }
 
+        public List<JsonObject> GetBuiltInModules()
+        {
+            var result = new List<JsonObject>();
+            if (!Directory.Exists(ActiveTabsPath))
+                return result;
+
+            var disabled = ReadDisabledModulesSet();
+
+            foreach (string dir in Directory.GetDirectories(ActiveTabsPath).OrderBy(x => x))
+            {
+                string folderName = Path.GetFileName(dir);
+                string manifestPath = Path.Combine(dir, "manifest.json");
+                if (!File.Exists(manifestPath)) continue;
+
+                try
+                {
+                    var obj = JsonNode.Parse(File.ReadAllText(manifestPath))?.AsObject();
+                    if (obj != null && obj["singleInstance"]?.GetValue<bool>() == true)
+                    {
+                        obj["folderId"] = folderName;
+                        obj["enabled"] = !disabled.Contains(folderName);
+                        result.Add(obj);
+                    }
+                }
+                catch { }
+            }
+            return result;
+        }
+
+        private static HashSet<string> ReadDisabledModulesSet()
+        {
+            var set = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            if (!File.Exists(ServerConfig.SaveSettingsPath)) return set;
+            try
+            {
+                var obj = JsonNode.Parse(File.ReadAllText(ServerConfig.SaveSettingsPath))?.AsObject();
+                if (obj?["disabledModules"] is JsonArray arr)
+                {
+                    foreach (var item in arr)
+                    {
+                        string val = item?.ToString() ?? "";
+                        if (!string.IsNullOrWhiteSpace(val)) set.Add(val);
+                    }
+                }
+            }
+            catch { }
+            return set;
+        }
 
         public Dictionary<string, string> SaveTabsOrder(List<TabOrderItem> tabs)
         {

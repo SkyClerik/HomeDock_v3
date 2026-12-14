@@ -6,6 +6,9 @@
   const match = scriptSrc.match(/tabs\/([^\/]+)\/bg\.js/i);
   const MODULE_KEY = match ? match[1] : '00_assistant_cs';
 
+  let pollTimer = null;
+  let isEnabled = true;
+
   function ensureHost() {
     let host = document.getElementById('hd-assistant-host');
     if (!host) {
@@ -18,12 +21,37 @@
   }
 
   async function pollAssistant() {
+    if (!isEnabled) return;
     ensureHost();
     if (typeof window.mountCSharpUi === 'function') {
       await window.mountCSharpUi('OnPoll', {}, MODULE_KEY);
     }
   }
 
-  setTimeout(pollAssistant, 400);
-  setInterval(pollAssistant, 2500);
+  function startPolling() {
+    if (pollTimer) clearInterval(pollTimer);
+    isEnabled = true;
+    const host = ensureHost();
+    host.style.display = '';
+    setTimeout(pollAssistant, 200);
+    pollTimer = setInterval(pollAssistant, 2500);
+  }
+
+  function stopPolling() {
+    isEnabled = false;
+    if (pollTimer) {
+      clearInterval(pollTimer);
+      pollTimer = null;
+    }
+    const host = document.getElementById('hd-assistant-host');
+    if (host) host.style.display = 'none';
+  }
+
+  window.DockEvents?.on('module:toggled', ({ folderId, enabled }) => {
+    if (folderId !== MODULE_KEY) return;
+    if (enabled) startPolling();
+    else stopPolling();
+  });
+
+  startPolling();
 })();

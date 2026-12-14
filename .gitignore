@@ -4,7 +4,8 @@ __pycache__/
 # HomeDock backups & local runtime data
 **/backups/
 src/backups/
-src/tabs/
+src/tabs/*/data.json
+src/tabs/*/wallpapers/
 Release_Build/
 **/.temp/
 

@@ -1,0 +1,8 @@
+{
+  "id": "sprite_editor",
+  "name": "✂️ Sprite Editor",
+  "description": "Редактор спрайтов и атласов в стиле Unity с автогенерацией C# enum",
+  "singleInstance": true,
+  "hasBg": false,
+  "tabVisible": true
+}

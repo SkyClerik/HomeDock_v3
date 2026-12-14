@@ -45,6 +45,7 @@ namespace HomeDockServer
 
             // 4. Список шаблонов
             app.MapGet("/api/templates", (TabService tabs) => Results.Ok(tabs.GetTemplates()));
+            app.MapGet("/api/modules", (TabService tabs) => Results.Ok(tabs.GetBuiltInModules()));
 
             app.MapGet("/api/tabs-manifest", () =>
             {
