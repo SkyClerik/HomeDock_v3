@@ -52,6 +52,19 @@
   </a>
 </p>
 
+<p align="center">
+  <a href="https://github.com/SkyClerik/HomeDock_v3/archive/refs/heads/release.zip">
+    <img src="https://img.shields.io/badge/Скачать_HomeDock_v3-ZIP_(release)-2ea44f?style=for-the-badge&logo=github"
+    alt="Скачать HomeDock v3">
+  </a>
+</p>
+
+<p align="center">
+  <a href="https://github.com/SkyClerik/HomeDock_v3/archive/refs/heads/release.zip">
+    <img src="https://img.shields.io/badge/Download_HomeDock_v3-ZIP_(release)-2ea44f?style=for-the-badge&logo=github" alt="D HomeDock v3">
+  </a>
+</p>
+
 2. Распакуйте в удобное для себя место. **`src/BrowserBridge.exe`**.
 3. Приложение свернется в системный трей, поднимет локальный сервер на `http://127.0.0.1:8080` и автоматически откроет стартовую страницу в браузере по умолчанию.
 4. Первым делом надо открыть "Управление вкладками" и создать вкладки из доступных шаблонов. Позже можно настроить имена и порядок в "МЕНЮ" вкладок
