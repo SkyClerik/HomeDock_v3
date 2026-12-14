@@ -1,4 +1,5 @@
 window.CURRENT_TAB_DIR = '';
+const DOCK_TOAST_ERR_IMG = 'assets/assistant/char_error.webp';
 
 window.DockEvents = (() => {
   const listeners = {};
@@ -169,12 +170,6 @@ window.showDockToast = function (title, message, duration = 10000) {
     setTimeout(removeToast, duration);
   }
 };
-
-let DOCK_TOAST_ERR_IMG = 'resources/home_image.png';
-fetch('manifest.json')
-  .then(r => r.ok ? r.json() : null)
-  .then(m => { if (m && m.toast_error_image) DOCK_TOAST_ERR_IMG = m.toast_error_image; })
-  .catch(() => { });
 
 window.addEventListener('error', (e) => {
   const target = e.target;
