@@ -31,6 +31,36 @@ namespace HomeDockServer
             app.MapGet("/api/tab-wallpaper", (string? dir, TabService tabService) =>
                 Results.Ok(new { url = tabService.GetRandomWallpaperUrl(dir) }));
 
+            app.MapGet("/api/wallpapers/list", (string? tabId, TabService tabs) =>
+            {
+                if (string.IsNullOrWhiteSpace(tabId)) return Results.Ok(Array.Empty<string>());
+                return Results.Ok(tabs.GetTabWallpapersList(tabId));
+            });
+
+            app.MapPost("/api/wallpapers/pick-and-add", (PickWallpaperRequest req, SystemInteractionService sys, TabService tabs) =>
+            {
+                try
+                {
+                    string picked = sys.ShowPickDialog("imgs");
+                    if (string.IsNullOrWhiteSpace(picked))
+                        return Results.Ok(new { status = "cancel", files = Array.Empty<string>() });
+
+                    string[] paths = picked.Split('|', StringSplitOptions.RemoveEmptyEntries);
+                    var added = tabs.AddTabWallpapers(req.TabId, paths);
+                    return Results.Ok(new { status = "ok", files = added });
+                }
+                catch (Exception ex)
+                {
+                    return Results.Ok(new { status = "error", message = ex.Message });
+                }
+            });
+
+            app.MapPost("/api/wallpapers/delete", (DeleteWallpaperRequest req, TabService tabs) =>
+            {
+                tabs.DeleteTabWallpaper(req.TabId, req.FileName);
+                return Results.Ok(new { status = "ok" });
+            });
+
             // 3. Прокси YouTube oEmbed
             app.MapGet("/api/yt-oembed", async (string? url, SystemInteractionService sysService) =>
             {

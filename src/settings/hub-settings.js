@@ -259,7 +259,7 @@ window.HubSettings = (() => {
     const linkCount = document.getElementById('link-count');
     if (linkCount) linkCount.textContent = 'Настройки';
 
-        const curTheme = window.DockThemeManager?.getSettings()?.theme || 'styles-gx.css';
+    const curTheme = window.DockThemeManager?.getSettings()?.theme || 'styles-gx.css';
     const themesOptions = (window.DockThemeManager?.THEMES || [])
       .map(t => `<option value="${t.value}" ${t.value === curTheme ? 'selected' : ''}>${t.label}</option>`)
       .join('');
@@ -334,147 +334,156 @@ window.HubSettings = (() => {
 
   async function loadTemplatesAndModules() {
     const modulesBox = document.getElementById('hub-single-modules');
+    try {
+      const [tplRes, modRes] = await Promise.all([
+        fetch('/api/templates'),
+        fetch('/api/modules')
+      ]);
+      const multiTpls = await tplRes.json();
+      const singleModules = await modRes.json();
+
+      renderSingleModulesList(singleModules);
+      renderMultiTemplatesList(multiTpls);
+    } catch {
+      if (modulesBox) {
+        modulesBox.innerHTML = '<div class="hub-settings-desc">Ошибка загрузки данных</div>';
+      }
+    }
+  }
+
+  function renderSingleModulesList(singleModules) {
+    const modulesBox = document.getElementById('hub-single-modules');
+    const statusText = document.getElementById('status-text');
+    if (!modulesBox) return;
+
+    if (!singleModules || singleModules.length === 0) {
+      modulesBox.innerHTML = '<div class="hub-settings-desc">Нет папок в <code>tabs/</code> с <code>"singleInstance": true</code></div>';
+      return;
+    }
+
+    modulesBox.innerHTML = '';
+    singleModules.forEach(mod => {
+      const modTitle = mod.name || mod.folderId;
+      const row = document.createElement('label');
+      row.className = 'hub-module-row';
+      row.innerHTML = `
+        <div class="hub-module-info">
+          <div class="hub-module-title">${modTitle}</div>
+          ${mod.description ? `<div class="hub-module-sub">${mod.description}</div>` : ''}
+        </div>
+        <input type="checkbox" class="hub-module-check" ${mod.enabled ? 'checked' : ''}>
+      `;
+
+      const chk = row.querySelector('input');
+      chk.addEventListener('change', async () => {
+        chk.disabled = true;
+        if (statusText) statusText.textContent = chk.checked ? `Включение ${modTitle}...` : `Отключение ${modTitle}...`;
+
+        try {
+          const res = await fetch('/api/toggle-module', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ folder_id: mod.folderId, enabled: chk.checked })
+          });
+          const result = await res.json();
+          if (result.status === 'ok') {
+            if (statusText) statusText.textContent = result.message;
+            if (window.DockEvents) {
+              await window.DockEvents.emitLocal('module:toggled', {
+                folderId: mod.folderId,
+                enabled: chk.checked
+              });
+            }
+            if (onReloadTabsCallback) await onReloadTabsCallback(true, true);
+          } else {
+            alert('Ошибка: ' + result.message);
+            chk.checked = !chk.checked;
+          }
+        } catch {
+          alert('Нет связи с сервером');
+          chk.checked = !chk.checked;
+        } finally {
+          chk.disabled = false;
+        }
+      });
+
+      modulesBox.appendChild(row);
+    });
+  }
+
+  function renderMultiTemplatesList(multiTpls) {
     const multiBox = document.getElementById('hub-multi-templates');
     const titleInput = document.getElementById('hub-new-tab-title');
     const folderInput = document.getElementById('hub-new-tab-folder');
     const createBtn = document.getElementById('hub-create-tab-btn');
     const statusText = document.getElementById('status-text');
+    if (!multiBox || !createBtn) return;
 
-    try {
-      const [tplRes, manRes] = await Promise.all([
-        fetch('/api/templates'),
-        fetch('/api/tabs-manifest')
-      ]);
-      const templates = await tplRes.json();
-      const manifestData = await manRes.json();
-      const activeTemplateIds = new Set(
-        (manifestData.tabs || []).map(t => (t.template_id || '').toLowerCase())
-      );
+    let selectedTpl = null;
+    if (!multiTpls || multiTpls.length === 0) {
+      multiBox.innerHTML = '<div class="hub-settings-desc">Нет доступных шаблонов в templates/</div>';
+    } else {
+      multiBox.innerHTML = '';
+      multiTpls.forEach((tpl, idx) => {
+        const item = document.createElement('label');
+        item.className = 'hub-tpl-item';
+        item.innerHTML = `
+          <input type="radio" name="hub-tpl-choice" value="${tpl.file}" ${idx === 0 ? 'checked' : ''} style="margin-top:3px;">
+          <div>
+            <div style="font-weight: 600; font-size: 13.5px;">${tpl.name}</div>
+            ${tpl.description ? `<div class="hub-settings-desc">${tpl.description}</div>` : ''}
+            <div style="font-size: 11px; opacity: 0.45;">Архив: ${tpl.file}</div>
+          </div>
+        `;
 
-      const singleTpls = templates.filter(t => t.singleInstance === true);
-      const multiTpls = templates.filter(t => !t.singleInstance);
-
-      if (singleTpls.length === 0) {
-        modulesBox.innerHTML = '<div class="hub-settings-desc">Нет шаблонов с <code>"singleInstance": true</code></div>';
-      } else {
-        modulesBox.innerHTML = '';
-        singleTpls.forEach(tpl => {
-          const tplId = tpl.id || tpl.file;
-          const isChecked = activeTemplateIds.has(tplId.toLowerCase());
-
-          const row = document.createElement('label');
-          row.className = 'hub-module-row';
-          row.innerHTML = `
-            <div class="hub-module-info">
-              <div class="hub-module-title">${tpl.name}</div>
-              ${tpl.description ? `<div class="hub-module-sub">${tpl.description}</div>` : ''}
-            </div>
-            <input type="checkbox" class="hub-module-check" ${isChecked ? 'checked' : ''}>
-          `;
-
-          const chk = row.querySelector('input');
-          chk.addEventListener('change', async () => {
-            chk.disabled = true;
-            if (statusText) statusText.textContent = chk.checked ? `Включение ${tpl.name}...` : `Отключение ${tpl.name}...`;
-
-            try {
-              const res = await fetch('/api/toggle-module', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({
-                  templateFile: tpl.file,
-                  templateId: tplId,
-                  enabled: chk.checked
-                })
-              });
-              const result = await res.json();
-              if (result.status === 'ok') {
-                if (statusText) statusText.textContent = result.message;
-                if (onReloadTabsCallback) await onReloadTabsCallback(true, true);
-              } else {
-                alert('Ошибка: ' + result.message);
-                chk.checked = !chk.checked;
-              }
-            } catch {
-              alert('Нет связи с сервером');
-              chk.checked = !chk.checked;
-            } finally {
-              chk.disabled = false;
-            }
-          });
-
-          modulesBox.appendChild(row);
-        });
-      }
-
-      let selectedTpl = null;
-      if (multiTpls.length === 0) {
-        multiBox.innerHTML = '<div class="hub-settings-desc">Нет доступных шаблонов в templates/</div>';
-      } else {
-        multiBox.innerHTML = '';
-        multiTpls.forEach((tpl, idx) => {
-          const item = document.createElement('label');
-          item.className = 'hub-tpl-item';
-          item.innerHTML = `
-            <input type="radio" name="hub-tpl-choice" value="${tpl.file}" ${idx === 0 ? 'checked' : ''} style="margin-top:3px;">
-            <div>
-              <div style="font-weight: 600; font-size: 13.5px;">${tpl.name}</div>
-              ${tpl.description ? `<div class="hub-settings-desc">${tpl.description}</div>` : ''}
-              <div style="font-size: 11px; opacity: 0.45;">Архив: ${tpl.file}</div>
-            </div>
-          `;
-
-          const radio = item.querySelector('input');
-          if (idx === 0) {
-            selectedTpl = tpl.file;
-            titleInput.value = tpl.name;
-          }
-
-          radio.addEventListener('change', () => {
-            selectedTpl = tpl.file;
-            titleInput.value = tpl.name;
-          });
-
-          multiBox.appendChild(item);
-        });
-      }
-
-      createBtn.onclick = async () => {
-        if (!selectedTpl) {
-          alert('Выберите шаблон из списка!');
-          return;
+        const radio = item.querySelector('input');
+        if (idx === 0) {
+          selectedTpl = tpl.file;
+          titleInput.value = tpl.name;
         }
-        createBtn.disabled = true;
-        createBtn.textContent = 'Создание...';
 
-        try {
-          const res = await fetch('/api/create-tab', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-              template: selectedTpl,
-              title: titleInput.value.trim(),
-              folder: folderInput.value.trim()
-            })
-          });
-          const result = await res.json();
-          if (result.status === 'ok') {
-            folderInput.value = '';
-            if (statusText) statusText.textContent = 'Вкладка создана';
-            if (onReloadTabsCallback) await onReloadTabsCallback(true, true);
-          } else {
-            alert('Ошибка: ' + result.message);
-          }
-        } catch {
-          alert('Нет связи с сервером');
-        } finally {
-          createBtn.disabled = false;
-          createBtn.textContent = '➕ Создать вкладку';
-        }
-      };
-    } catch {
-      modulesBox.innerHTML = '<div class="hub-settings-desc">Ошибка загрузки данных</div>';
+        radio.addEventListener('change', () => {
+          selectedTpl = tpl.file;
+          titleInput.value = tpl.name;
+        });
+
+        multiBox.appendChild(item);
+      });
     }
+
+    createBtn.onclick = async () => {
+      if (!selectedTpl) {
+        alert('Выберите шаблон из списка!');
+        return;
+      }
+      createBtn.disabled = true;
+      createBtn.textContent = 'Создание...';
+
+      try {
+        const res = await fetch('/api/create-tab', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            template: selectedTpl,
+            title: titleInput.value.trim(),
+            folder: folderInput.value.trim()
+          })
+        });
+        const result = await res.json();
+        if (result.status === 'ok') {
+          folderInput.value = '';
+          if (statusText) statusText.textContent = 'Вкладка создана';
+          if (onReloadTabsCallback) await onReloadTabsCallback(true, true);
+        } else {
+          alert('Ошибка: ' + result.message);
+        }
+      } catch {
+        alert('Нет связи с сервером');
+      } finally {
+        createBtn.disabled = false;
+        createBtn.textContent = '➕ Создать вкладку';
+      }
+    };
   }
 
   return {

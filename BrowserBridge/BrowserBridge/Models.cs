@@ -11,11 +11,6 @@
     public record RunAppRequest(string Path, string? Dir, string? Args);
     public record CreateTabRequest(string Template, string? Title, string? Folder);
     public record BrowserTabInfo(string Title, string Url);
-
-    public class RunTabScriptRequest
-    {
-        public string ModuleKey { get; set; } = string.Empty;
-        public string Action { get; set; } = string.Empty;
-        public string PayloadJson { get; set; } = "{}";
-    }
+    public record PickWallpaperRequest(string TabId = "");
+    public record DeleteWallpaperRequest(string TabId = "", string FileName = "");
 }

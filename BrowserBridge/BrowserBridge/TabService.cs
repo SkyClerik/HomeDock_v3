@@ -696,5 +696,64 @@ namespace HomeDockServer
                 throw new InvalidOperationException("Для распаковки .rar нужен WinRAR/UnRAR в PATH. Используйте .zip.");
             }
         }
+
+        public List<string> GetTabWallpapersList(string tabId)
+        {
+            string cleanId = Path.GetFileName(tabId.Trim());
+            string wpDir = Path.Combine(ServerConfig.SaveDataDir, cleanId, "wallpapers");
+            if (!Directory.Exists(wpDir))
+                return new List<string>();
+
+            var allowed = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
+                { ".png", ".jpg", ".jpeg", ".webp", ".gif", ".bmp" };
+
+            return Directory.GetFiles(wpDir)
+                .Where(f => allowed.Contains(Path.GetExtension(f)))
+                .Select(Path.GetFileName)
+                .Where(n => !string.IsNullOrEmpty(n))
+                .OrderBy(n => n)
+                .ToList()!;
+        }
+
+        public List<string> AddTabWallpapers(string tabId, string[] sourcePaths)
+        {
+            string cleanId = Path.GetFileName(tabId.Trim());
+            if (string.IsNullOrWhiteSpace(cleanId))
+                throw new ArgumentException("Не указана вкладка.");
+
+            string wpDir = Path.Combine(ServerConfig.SaveDataDir, cleanId, "wallpapers");
+            Directory.CreateDirectory(wpDir);
+
+            var added = new List<string>();
+            foreach (string src in sourcePaths)
+            {
+                if (string.IsNullOrWhiteSpace(src) || !File.Exists(src)) continue;
+                string fileName = Path.GetFileName(src);
+                string dst = Path.Combine(wpDir, fileName);
+
+                // Если файл с таким именем уже есть — добавляем суффикс, чтобы не перезатереть
+                if (File.Exists(dst))
+                {
+                    string stem = Path.GetFileNameWithoutExtension(fileName);
+                    string ext = Path.GetExtension(fileName);
+                    fileName = $"{stem}_{DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() % 10000}{ext}";
+                    dst = Path.Combine(wpDir, fileName);
+                }
+
+                File.Copy(src, dst, true);
+                added.Add(fileName);
+            }
+            return added;
+        }
+
+        public void DeleteTabWallpaper(string tabId, string fileName)
+        {
+            string cleanId = Path.GetFileName(tabId.Trim());
+            string cleanFile = Path.GetFileName(fileName.Trim());
+            string target = Path.Combine(ServerConfig.SaveDataDir, cleanId, "wallpapers", cleanFile);
+            if (File.Exists(target))
+                File.Delete(target);
+        }
+
     }
 }

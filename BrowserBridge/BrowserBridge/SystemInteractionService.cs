@@ -11,6 +11,21 @@ namespace HomeDockServer
     /// </summary>
     public class SystemInteractionService
     {
+        [System.Runtime.InteropServices.DllImport("user32.dll")]
+        private static extern IntPtr GetForegroundWindow();
+
+        [System.Runtime.InteropServices.DllImport("user32.dll")]
+        private static extern uint GetWindowThreadProcessId(IntPtr hWnd, out uint lpdwProcessId);
+
+        [System.Runtime.InteropServices.DllImport("user32.dll")]
+        private static extern bool AttachThreadInput(uint idAttach, uint idAttachTo, bool fAttach);
+
+        [System.Runtime.InteropServices.DllImport("user32.dll")]
+        private static extern bool SetForegroundWindow(IntPtr hWnd);
+
+        [System.Runtime.InteropServices.DllImport("kernel32.dll")]
+        private static extern uint GetCurrentThreadId();
+
         private readonly HttpClient _httpClient = new(new HttpClientHandler { UseProxy = false })
         {
             Timeout = TimeSpan.FromSeconds(8)
@@ -40,13 +55,33 @@ namespace HomeDockServer
                 {
                     TopMost = true,
                     StartPosition = FormStartPosition.CenterScreen,
-                    Width = 0,
-                    Height = 0,
+                    Width = 1,
+                    Height = 1,
+                    Opacity = 0,
                     FormBorderStyle = FormBorderStyle.None,
                     ShowInTaskbar = false
                 };
-                ownerForm.Show();
-                ownerForm.Hide();
+
+                IntPtr fgHwnd = GetForegroundWindow();
+                uint fgThread = fgHwnd != IntPtr.Zero ? GetWindowThreadProcessId(fgHwnd, out _) : 0;
+                uint curThread = GetCurrentThreadId();
+                bool attached = false;
+
+                if (fgThread != 0 && fgThread != curThread)
+                    attached = AttachThreadInput(curThread, fgThread, true);
+
+                try
+                {
+                    ownerForm.Show();
+                    SetForegroundWindow(ownerForm.Handle);
+                    ownerForm.Activate();
+                }
+                finally
+                {
+                    if (attached)
+                        AttachThreadInput(curThread, fgThread, false);
+                }
+
 
                 if (mode == "dir")
                 {
@@ -60,37 +95,36 @@ namespace HomeDockServer
                 }
                 else
                 {
+                    bool isMultiImg = mode == "imgs";
                     using var ofd = new OpenFileDialog
                     {
-                        Title = "Выберите файл",
+                        Title = isMultiImg ? "Выберите изображения для обоев" : "Выберите файл",
                         CheckFileExists = true,
                         DereferenceLinks = false,
+                        Multiselect = isMultiImg,
                         Filter = mode switch
                         {
-                            "img" => "Изображения|*.png;*.jpg;*.jpeg;*.webp;*.gif;*.ico;*.svg|Все файлы|*.*",
+                            "img" or "imgs" => "Изображения|*.png;*.jpg;*.jpeg;*.webp;*.gif;*.ico;*.svg|Все файлы|*.*",
                             "server" => "Скрипты запуска сервера (*.bat, *.cmd, *.py)|*.bat;*.cmd;*.py|Все файлы|*.*",
                             _ => "Все файлы|*.*"
                         }
                     };
                     if (ofd.ShowDialog(ownerForm) == DialogResult.OK)
-                        result = ofd.FileName;
+                    {
+                        result = isMultiImg
+                            ? string.Join("|", ofd.FileNames.Select(Path.GetFullPath))
+                            : Path.GetFullPath(ofd.FileName);
+                    }
                 }
             };
 
-            // Если главное окно WinForms уже создано, выполняем строго в его UI-потоке
-            if (Application.OpenForms.Count > 0 && Application.OpenForms.Cast<Form>().FirstOrDefault() is Form mainForm)
-            {
-                mainForm.Invoke(showDialogAction);
-            }
-            else
-            {
-                var staThread = new Thread(() => showDialogAction());
-                staThread.SetApartmentState(ApartmentState.STA);
-                staThread.Start();
-                staThread.Join();
-            }
+            var staThread = new Thread(() => showDialogAction());
+            staThread.SetApartmentState(ApartmentState.STA);
+            staThread.Start();
+            staThread.Join();
 
-            return string.IsNullOrEmpty(result) ? string.Empty : Path.GetFullPath(result);
+            return result;
+
         }
 
         /// <summary>
