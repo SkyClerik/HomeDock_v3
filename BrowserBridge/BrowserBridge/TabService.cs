@@ -202,6 +202,10 @@ namespace HomeDockServer
                 throw new DirectoryNotFoundException("Директория вкладок не найдена.");
 
             Directory.CreateDirectory(ServerConfig.SaveDataDir);
+
+            // Вызываем проверку здесь — до любых перемещений
+            EnsureFoldersUnlocked(ActiveTabsPath, ServerConfig.SaveDataDir, tabs);
+
             var existingEntries = ReadTabsManifest().ToDictionary(x => x.Id, StringComparer.OrdinalIgnoreCase);
 
             var tempItems = new List<(int Index, string OldId, string TmpActivePath, string? TmpDataPath, string NewTitle, string TemplateId)>();
@@ -753,6 +757,34 @@ namespace HomeDockServer
             string target = Path.Combine(ServerConfig.SaveDataDir, cleanId, "wallpapers", cleanFile);
             if (File.Exists(target))
                 File.Delete(target);
+        }
+
+        private static void EnsureFoldersUnlocked(string activeTabsPath, string saveDataDir, List<TabOrderItem> tabs)
+        {
+            foreach (var item in tabs)
+            {
+                string oldId = Path.GetFileName(item.Id.Trim());
+                if (string.IsNullOrEmpty(oldId))
+                    continue;
+
+                foreach (string baseDir in new[] { activeTabsPath, saveDataDir })
+                {
+                    string targetDir = Path.Combine(baseDir, oldId);
+                    if (!Directory.Exists(targetDir))
+                        continue;
+
+                    string testDir = Path.Combine(baseDir, $"__lock_check_{Guid.NewGuid():N}");
+                    try
+                    {
+                        Directory.Move(targetDir, testDir);
+                        Directory.Move(testDir, targetDir);
+                    }
+                    catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+                    {
+                        throw new FolderLockedException(oldId, ex);
+                    }
+                }
+            }
         }
 
     }

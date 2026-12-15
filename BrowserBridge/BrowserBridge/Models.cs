@@ -1,4 +1,6 @@
-﻿namespace HomeDockServer
+﻿using System.IO;
+
+namespace HomeDockServer
 {
     public record TabInfo(string Id, string Dir, string File, string Title);
     public record ToggleModuleRequest(string FolderId = "", bool Enabled = true);
@@ -13,4 +15,15 @@
     public record BrowserTabInfo(string Title, string Url);
     public record PickWallpaperRequest(string TabId = "");
     public record DeleteWallpaperRequest(string TabId = "", string FileName = "");
+
+    public sealed class FolderLockedException : IOException
+    {
+        public string FolderName { get; }
+
+        public FolderLockedException(string folderName, Exception? inner = null)
+            : base($"Folder '{folderName}' is locked.", inner)
+        {
+            FolderName = folderName;
+        }
+    }
 }

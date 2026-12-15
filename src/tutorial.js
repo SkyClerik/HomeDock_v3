@@ -121,13 +121,27 @@ window.openWelcomeModal = (appName = 'Home DOCK', version = '', saveAfter = fals
   });
 };
 
+// Сравнение версий вида "2.2.5" и "2.3.0" (вернет 1, если v1 > v2)
+function compareVersions(v1, v2) {
+  const a = String(v1).replace(/^v/i, '').split('.').map(n => parseInt(n, 10) || 0);
+  const b = String(v2).replace(/^v/i, '').split('.').map(n => parseInt(n, 10) || 0);
+  const len = Math.max(a.length, b.length);
+  for (let i = 0; i < len; i++) {
+    const num1 = a[i] || 0;
+    const num2 = b[i] || 0;
+    if (num1 > num2) return 1;
+    if (num1 < num2) return -1;
+  }
+  return 0;
+}
+
 // Сохранить просмотренную версию в settings.json
 async function saveSeenVersion(version) {
   try {
-    const res = await fetch(`settings.json?t=${Date.now()}`);
+    const res = await fetch(`/settings.json?t=${Date.now()}`);
     const settings = res.ok ? await res.json() : {};
     delete settings.tutorialRead;
-    settings.lastSeenVersion = String(version);
+    settings.lastSeenVersion = String(version).replace(/^v/i, '');
 
     if (typeof window.saveTabData === 'function') {
       await window.saveTabData('settings.json', settings);
@@ -143,24 +157,27 @@ document.addEventListener('DOMContentLoaded', async () => {
   try {
     const ts = Date.now();
     const [setRes, manRes] = await Promise.all([
-      fetch(`settings.json?t=${ts}`),
-      fetch(`manifest.json?t=${ts}`)
+      fetch(`/settings.json?t=${ts}`),
+      fetch(`/manifest.json?t=${ts}`)
     ]);
     if (setRes.ok) settings = await setRes.json();
     if (manRes.ok) manifest = await manRes.json();
   } catch (e) { }
 
   const currentVersion = String(manifest.version || '').trim();
-  const savedVersion = String(settings.lastSeenVersion || '').trim();
+  const rawSaved = settings.lastSeenVersion;
+  const isFirstRun = rawSaved === false || rawSaved === null || rawSaved === undefined || String(rawSaved).trim() === '' || String(rawSaved).trim() === '0';
   const appName = manifest.name || 'Home DOCK';
 
-  if (!currentVersion || savedVersion === currentVersion) return;
-
-  const isFirstRun = !savedVersion || savedVersion === '0';
+  if (!currentVersion) return;
 
   if (isFirstRun) {
     window.openWelcomeModal(appName, currentVersion, true);
-  } else {
+    return;
+  }
+
+  // Показываем "Что нового", если версия в manifest.json новее, чем сохраненная в settings.json
+  if (compareVersions(currentVersion, String(rawSaved).trim()) > 0) {
     window.openWhatsNewModal(appName, currentVersion, true);
   }
 });

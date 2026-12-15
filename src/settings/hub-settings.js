@@ -36,7 +36,8 @@ window.HubSettings = (() => {
     const saveBtn = document.createElement('button');
     saveBtn.className = 'sidebar-mode-btn save';
     saveBtn.textContent = '💾 Сохранить';
-    saveBtn.onclick = async () => {
+
+        saveBtn.onclick = async () => {
       const editRows = Array.from(sidebarNav.querySelectorAll('.tab-edit-item'));
       const updatedList = editRows.map(row => ({
         id: row.dataset.tabId,
@@ -54,18 +55,45 @@ window.HubSettings = (() => {
           body: JSON.stringify({ tabs: updatedList })
         });
         const result = await res.json();
+
         if (result.status === 'ok') {
           if (statusText) statusText.textContent = 'Меню сохранено';
           await exitEditMode(true);
         } else {
-          alert('Ошибка сохранения: ' + (result.message || 'неизвестно'));
           saveBtn.disabled = false;
           saveBtn.textContent = '💾 Сохранить';
+          if (statusText) statusText.textContent = 'Ошибка сохранения';
+
+          if (result.code === 'FOLDER_LOCKED') {
+            window.DockModal?.show({
+              image: 'folderLock',
+              title: 'Папка вкладки занята',
+              text: `Папка «${result.folder}» сейчас используется другой программой.\n\nЗакройте её в Проводнике, редакторе кода или остановите запущенный скрипт, затем нажмите «Повторить».`,
+              buttons: [
+                { text: 'Отмена', variant: 'secondary' },
+                { text: '🔄 Повторить', variant: 'primary', onClick: () => saveBtn.click() }
+              ]
+            });
+          } else {
+            window.DockModal?.show({
+              image: 'error',
+              title: 'Ошибка сохранения',
+              text: result.message || 'Неизвестная ошибка сервера',
+              buttons: [{ text: 'Окей', variant: 'primary' }]
+            });
+          }
         }
       } catch {
-        alert('Нет связи с сервером');
         saveBtn.disabled = false;
         saveBtn.textContent = '💾 Сохранить';
+        if (statusText) statusText.textContent = 'Нет связи с сервером';
+
+        window.DockModal?.show({
+          image: 'error',
+          title: 'Нет связи с сервером',
+          text: 'Не удалось отправить запрос на сохранение. Проверьте, запущен ли сервер.',
+          buttons: [{ text: 'Окей', variant: 'primary' }]
+        });
       }
     };
 
