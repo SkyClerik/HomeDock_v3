@@ -3,11 +3,13 @@ const ASSISTANT_ASSETS_DIR = 'assets/assistant/';
 
 // Локальный словарь эмоций/артов персонажа (без зависимости от GitHub)
 const HELPER_ARTS = {
-  default: `${ASSISTANT_ASSETS_DIR}char_default.webp`,
   welcome: `${ASSISTANT_ASSETS_DIR}d_welcome.webp`,
-  update:  `${ASSISTANT_ASSETS_DIR}d_update.webp`,
-  error:   `${ASSISTANT_ASSETS_DIR}d_error.webp`,
-  work:    `${ASSISTANT_ASSETS_DIR}char_work.webp`
+  queenCatwalk: `${ASSISTANT_ASSETS_DIR}d_queen_catwalk.webp`,  
+  update: `${ASSISTANT_ASSETS_DIR}d_update.webp`,
+  error: `${ASSISTANT_ASSETS_DIR}d_error.webp`,
+  rror: `${ASSISTANT_ASSETS_DIR}d_error.webp`,
+  default: `${ASSISTANT_ASSETS_DIR}char_default.webp`,
+  work: `${ASSISTANT_ASSETS_DIR}char_work.webp`
 };
 window.HELPER_ARTS = HELPER_ARTS;
 
@@ -42,7 +44,7 @@ window.showHelper = async function (options = {}) {
           ? marked.parse(rawText)
           : rawText;
       }
-    } catch (e) {}
+    } catch (e) { }
   }
 
   const existing = document.getElementById('vn-helper-modal');
@@ -50,7 +52,6 @@ window.showHelper = async function (options = {}) {
 
   const modal = document.createElement('div');
   modal.id = 'vn-helper-modal';
-  modal.className = 'settings-modal-backdrop open';
 
   const btnList = Array.isArray(buttons) && buttons.length > 0
     ? buttons
@@ -98,67 +99,68 @@ window.showHelper = async function (options = {}) {
 };
 
 
-document.addEventListener('DOMContentLoaded', async () => {
-  const SETTINGS_FILE = 'settings.json';
-  const MANIFEST_FILE = 'manifest.json';
+// Показать окно "Что нового"
+window.openWhatsNewModal = (appName = 'Home DOCK', version = '', saveAfter = false) => {
+  window.showHelper({
+    contentFile: 'whats-new.html',
+    title: `🚀 Что нового в ${appName}${version ? ` v${version}` : ''}`,
+    artUrl: HELPER_ARTS.queenCatwalk,
+    buttonText: 'Круто, погнали!',
+    onClose: saveAfter ? () => saveSeenVersion(version) : null
+  });
+};
 
+// Показать приветствие (и следом "Что нового")
+window.openWelcomeModal = (appName = 'Home DOCK', version = '', saveAfter = false) => {
+  window.showHelper({
+    contentFile: 'welcome.html',
+    title: `👋 Добро пожаловать в ${appName}${version ? ` v${version}` : ''}`,
+    artUrl: HELPER_ARTS.welcome,
+    buttonText: 'Далее: что нового →',
+    onClose: () => window.openWhatsNewModal(appName, version, saveAfter)
+  });
+};
+
+// Сохранить просмотренную версию в settings.json
+async function saveSeenVersion(version) {
+  try {
+    const res = await fetch(`settings.json?t=${Date.now()}`);
+    const settings = res.ok ? await res.json() : {};
+    delete settings.tutorialRead;
+    settings.lastSeenVersion = String(version);
+
+    if (typeof window.saveTabData === 'function') {
+      await window.saveTabData('settings.json', settings);
+    }
+  } catch (e) { }
+}
+
+// Автозапуск при открытии программы
+document.addEventListener('DOMContentLoaded', async () => {
   let settings = {};
   let manifest = {};
 
   try {
+    const ts = Date.now();
     const [setRes, manRes] = await Promise.all([
-      fetch(SETTINGS_FILE),
-      fetch(MANIFEST_FILE)
+      fetch(`settings.json?t=${ts}`),
+      fetch(`manifest.json?t=${ts}`)
     ]);
     if (setRes.ok) settings = await setRes.json();
     if (manRes.ok) manifest = await manRes.json();
-  } catch (e) {}
+  } catch (e) { }
 
-  const currentVersion = String(manifest.version || '0');
-  const savedVersion = String(settings.lastSeenVersion || '0');
+  const currentVersion = String(manifest.version || '').trim();
+  const savedVersion = String(settings.lastSeenVersion || '').trim();
   const appName = manifest.name || 'Home DOCK';
 
-  if (savedVersion === currentVersion) return;
+  if (!currentVersion || savedVersion === currentVersion) return;
 
-  const saveVersion = async () => {
-    try {
-      const res = await fetch(SETTINGS_FILE);
-      const freshSettings = res.ok ? await res.json() : {};
-      delete freshSettings.tutorialRead;
-      freshSettings.lastSeenVersion = currentVersion;
+  const isFirstRun = !savedVersion || savedVersion === '0';
 
-      if (typeof window.saveTabData === 'function') {
-        await window.saveTabData(SETTINGS_FILE, freshSettings);
-      }
-    } catch (e) {}
-  };
-
-    // Выносим показ окна "Что нового" в отдельную функцию
-  const showWhatsNew = () => {
-    window.showHelper({
-      contentFile: 'whats-new.html',
-      title: `🚀 Что нового в ${appName} v${currentVersion}`,
-      artUrl: HELPER_ARTS.update,
-      buttonText: 'Круто, погнали!',
-      onClose: saveVersion // Записываем версию в JSON, когда пользователь дочитает и нажмет кнопку
-    });
-  };
-
-  // Показ приветствия
-  if (savedVersion === '0') {
-    window.showHelper({
-      contentFile: 'welcome.html',
-      title: `👋 Добро пожаловать в ${appName} v${currentVersion}`,
-      artUrl: HELPER_ARTS.welcome,
-      buttonText: 'Далее: что нового →',
-      onClose: () => {
-        // При нажатии кнопки сразу запускаем второе окно!
-        showWhatsNew();
-      }
-    });
+  if (isFirstRun) {
+    window.openWelcomeModal(appName, currentVersion, true);
   } else {
-    // Если приветствие уже было, но версия обновилась — показываем сразу "Что нового"
-    showWhatsNew();
+    window.openWhatsNewModal(appName, currentVersion, true);
   }
-
 });
