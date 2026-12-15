@@ -203,74 +203,112 @@ namespace HomeDockServer
 
             Directory.CreateDirectory(ServerConfig.SaveDataDir);
 
-            // Вызываем проверку здесь — до любых перемещений
-            EnsureFoldersUnlocked(ActiveTabsPath, ServerConfig.SaveDataDir, tabs);
-
             var existingEntries = ReadTabsManifest().ToDictionary(x => x.Id, StringComparer.OrdinalIgnoreCase);
+            var tempItems = new List<(int Index, string OldId, string OldActivePath, string TmpActivePath, string? OldDataPath, string? TmpDataPath, string NewTitle, string TemplateId)>();
 
-            var tempItems = new List<(int Index, string OldId, string TmpActivePath, string? TmpDataPath, string NewTitle, string TemplateId)>();
-
-            for (int i = 0; i < tabs.Count; i++)
+            try
             {
-                var item = tabs[i];
-                string oldId = Path.GetFileName(item.Id.Trim());
-                string oldActivePath = Path.Combine(ActiveTabsPath, oldId);
-                if (string.IsNullOrEmpty(oldId) || !Directory.Exists(oldActivePath))
-                    continue;
-
-                string tmpActive = Path.Combine(ActiveTabsPath, $"__tmp_reorder_{i}_{oldId}");
-                Directory.Move(oldActivePath, tmpActive);
-
-                string oldDataPath = Path.Combine(ServerConfig.SaveDataDir, oldId);
-                string? tmpData = null;
-                if (Directory.Exists(oldDataPath))
+                // Фаза 1: Переносим во временные имена
+                for (int i = 0; i < tabs.Count; i++)
                 {
-                    tmpData = Path.Combine(ServerConfig.SaveDataDir, $"__tmp_reorder_{i}_{oldId}");
-                    Directory.Move(oldDataPath, tmpData);
+                    var item = tabs[i];
+                    string oldId = Path.GetFileName(item.Id.Trim());
+                    string oldActivePath = Path.Combine(ActiveTabsPath, oldId);
+                    if (string.IsNullOrEmpty(oldId) || !Directory.Exists(oldActivePath))
+                        continue;
+
+                    string tmpActive = Path.Combine(ActiveTabsPath, $"__tmp_reorder_{i}_{oldId}");
+                    try
+                    {
+                        Directory.Move(oldActivePath, tmpActive);
+                    }
+                    catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+                    {
+                        throw new FolderLockedException(oldId, ex);
+                    }
+
+                    string oldDataPath = Path.Combine(ServerConfig.SaveDataDir, oldId);
+                    string? tmpData = null;
+                    if (Directory.Exists(oldDataPath))
+                    {
+                        tmpData = Path.Combine(ServerConfig.SaveDataDir, $"__tmp_reorder_{i}_{oldId}");
+                        try
+                        {
+                            Directory.Move(oldDataPath, tmpData);
+                        }
+                        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+                        {
+                            if (Directory.Exists(tmpActive))
+                                Directory.Move(tmpActive, oldActivePath);
+                            throw new FolderLockedException(oldId, ex);
+                        }
+                    }
+
+                    string templateId = existingEntries.TryGetValue(oldId, out var prev) && !string.IsNullOrWhiteSpace(prev.TemplateId)
+                        ? prev.TemplateId
+                        : ReadTemplateIdFromFolder(tmpActive);
+
+                    tempItems.Add((i, oldId, oldActivePath, tmpActive, Directory.Exists(oldDataPath) ? oldDataPath : (tmpData != null ? oldDataPath : null), tmpData, item.Title.Trim(), templateId));
                 }
 
-                string templateId = existingEntries.TryGetValue(oldId, out var prev) && !string.IsNullOrWhiteSpace(prev.TemplateId)
-                    ? prev.TemplateId
-                    : ReadTemplateIdFromFolder(tmpActive);
+                // Даём Windows 100 мс отпустить дескрипторы после массового переименования
+                System.Threading.Thread.Sleep(100);
 
-                tempItems.Add((i, oldId, tmpActive, tmpData, item.Title.Trim(), templateId));
-            }
+                // Фаза 2: Присваиваем финальные имена
+                var renamedMap = new Dictionary<string, string>();
+                var updatedManifestList = new List<TabManifestEntry>();
 
-            var renamedMap = new Dictionary<string, string>();
-            var updatedManifestList = new List<TabManifestEntry>();
-
-            foreach (var (index, oldId, tmpActive, tmpData, newTitle, templateId) in tempItems)
-            {
-                string baseSlug = Regex.Replace(oldId, @"^\d+_", "");
-                string newId = $"{10 + index}_{baseSlug}";
-
-                string newActivePath = Path.Combine(ActiveTabsPath, newId);
-                Directory.Move(tmpActive, newActivePath);
-
-                string newDataPath = Path.Combine(ServerConfig.SaveDataDir, newId);
-                if (tmpData != null)
-                    Directory.Move(tmpData, newDataPath);
-                else
-                    Directory.CreateDirectory(newDataPath);
-
-                renamedMap[oldId] = newId;
-
-                string effectiveTitle = !string.IsNullOrEmpty(newTitle)
-                    ? newTitle
-                    : ExtractTabTitle(Path.Combine(newActivePath, "tab.html"), newId);
-
-                UpdateTabMetaTitle(newActivePath, effectiveTitle);
-
-                updatedManifestList.Add(new TabManifestEntry
+                foreach (var (index, oldId, _, tmpActive, _, tmpData, newTitle, templateId) in tempItems)
                 {
-                    Id = newId,
-                    TemplateId = templateId,
-                    Title = effectiveTitle
-                });
-            }
+                    string baseSlug = Regex.Replace(oldId, @"^\d+_", "");
+                    string newId = $"{10 + index}_{baseSlug}";
 
-            WriteTabsManifest(updatedManifestList);
-            return renamedMap;
+                    string newActivePath = Path.Combine(ActiveTabsPath, newId);
+                    Directory.Move(tmpActive, newActivePath);
+
+                    string newDataPath = Path.Combine(ServerConfig.SaveDataDir, newId);
+                    if (tmpData != null)
+                        Directory.Move(tmpData, newDataPath);
+                    else
+                        Directory.CreateDirectory(newDataPath);
+
+                    renamedMap[oldId] = newId;
+
+                    string effectiveTitle = !string.IsNullOrEmpty(newTitle)
+                        ? newTitle
+                        : ExtractTabTitle(Path.Combine(newActivePath, "tab.html"), newId);
+
+                    UpdateTabMetaTitle(newActivePath, effectiveTitle);
+
+                    updatedManifestList.Add(new TabManifestEntry
+                    {
+                        Id = newId,
+                        TemplateId = templateId,
+                        Title = effectiveTitle
+                    });
+                }
+
+                WriteTabsManifest(updatedManifestList);
+                return renamedMap;
+            }
+            catch
+            {
+                // Если что-то пошло не так — возвращаем все временные папки обратно на свои места
+                foreach (var item in tempItems)
+                {
+                    try
+                    {
+                        if (Directory.Exists(item.TmpActivePath) && !Directory.Exists(item.OldActivePath))
+                            Directory.Move(item.TmpActivePath, item.OldActivePath);
+
+                        if (item.TmpDataPath != null && item.OldDataPath != null &&
+                            Directory.Exists(item.TmpDataPath) && !Directory.Exists(item.OldDataPath))
+                            Directory.Move(item.TmpDataPath, item.OldDataPath);
+                    }
+                    catch { }
+                }
+                throw;
+            }
         }
 
         public string DeleteTab(string id, string mode)
@@ -757,34 +795,6 @@ namespace HomeDockServer
             string target = Path.Combine(ServerConfig.SaveDataDir, cleanId, "wallpapers", cleanFile);
             if (File.Exists(target))
                 File.Delete(target);
-        }
-
-        private static void EnsureFoldersUnlocked(string activeTabsPath, string saveDataDir, List<TabOrderItem> tabs)
-        {
-            foreach (var item in tabs)
-            {
-                string oldId = Path.GetFileName(item.Id.Trim());
-                if (string.IsNullOrEmpty(oldId))
-                    continue;
-
-                foreach (string baseDir in new[] { activeTabsPath, saveDataDir })
-                {
-                    string targetDir = Path.Combine(baseDir, oldId);
-                    if (!Directory.Exists(targetDir))
-                        continue;
-
-                    string testDir = Path.Combine(baseDir, $"__lock_check_{Guid.NewGuid():N}");
-                    try
-                    {
-                        Directory.Move(targetDir, testDir);
-                        Directory.Move(testDir, targetDir);
-                    }
-                    catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
-                    {
-                        throw new FolderLockedException(oldId, ex);
-                    }
-                }
-            }
         }
 
     }

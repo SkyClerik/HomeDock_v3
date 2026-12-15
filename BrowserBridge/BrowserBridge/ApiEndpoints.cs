@@ -158,6 +158,18 @@ namespace HomeDockServer
         private static void MapPostEndpoints(WebApplication app)
         {
             // POST-1. Сохранение порядка вкладок
+            //app.MapPost("/api/save-tabs-order", (SaveTabsOrderRequest req, TabService tabService) =>
+            //{
+            //    try
+            //    {
+            //        var renamed = tabService.SaveTabsOrder(req.Tabs);
+            //        return Results.Ok(new { status = "ok", renamed });
+            //    }
+            //    catch (Exception ex)
+            //    {
+            //        return Results.BadRequest(new { status = "error", message = ex.Message });
+            //    }
+            //});
             app.MapPost("/api/save-tabs-order", (SaveTabsOrderRequest req, TabService tabService) =>
             {
                 try
@@ -165,9 +177,18 @@ namespace HomeDockServer
                     var renamed = tabService.SaveTabsOrder(req.Tabs);
                     return Results.Ok(new { status = "ok", renamed });
                 }
+                catch (FolderLockedException ex)
+                {
+                    return Results.BadRequest(new
+                    {
+                        status = "error",
+                        code = "FOLDER_LOCKED",
+                        folder = ex.FolderName
+                    });
+                }
                 catch (Exception ex)
                 {
-                    return Results.BadRequest(new { status = "error", message = ex.Message });
+                    return Results.BadRequest(new { status = "error", code = "UNKNOWN_ERROR", message = ex.Message });
                 }
             });
 
@@ -306,29 +327,6 @@ namespace HomeDockServer
 
                 await bus.ReceiveFromClientAsync(eventName, clientId, payloadJson);
                 return Results.Ok(new { status = "ok" });
-            });
-
-            // POST-12. Отправка системного уведомления / модального окна клиентам
-            app.MapPost("/api/save-tabs-order", (SaveTabsOrderRequest req, TabService tabService) =>
-            {
-                try
-                {
-                    var renamed = tabService.SaveTabsOrder(req.Tabs);
-                    return Results.Ok(new { status = "ok", renamed });
-                }
-                catch (FolderLockedException ex)
-                {
-                    return Results.BadRequest(new
-                    {
-                        status = "error",
-                        code = "FOLDER_LOCKED",
-                        folder = ex.FolderName
-                    });
-                }
-                catch (Exception ex)
-                {
-                    return Results.BadRequest(new { status = "error", code = "UNKNOWN_ERROR", message = ex.Message });
-                }
             });
 
         }
