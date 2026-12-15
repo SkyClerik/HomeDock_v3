@@ -29,6 +29,7 @@ window.showHelper = async function (options = {}) {
     const link = document.createElement('link');
     link.rel = 'stylesheet';
     link.href = cssPath;
+    link.onerror = () => console.error('[Tutorial] Не удалось загрузить CSS:', cssPath);
     document.head.appendChild(link);
   }
 
@@ -43,8 +44,12 @@ window.showHelper = async function (options = {}) {
         bodyHtml = (filePath.endsWith('.md') && typeof marked !== 'undefined')
           ? marked.parse(rawText)
           : rawText;
+      } else {
+        console.error('[Tutorial] Ошибка загрузки HTML контента:', filePath, textRes.status);
       }
-    } catch (e) { }
+    } catch (e) {
+      console.error('[Tutorial] Сетевая ошибка при загрузке HTML контента:', filePath, e);
+    }
   }
 
   const existing = document.getElementById('vn-helper-modal');
@@ -86,6 +91,13 @@ window.showHelper = async function (options = {}) {
   `;
   document.body.appendChild(modal);
 
+  console.log('[Tutorial] Модалка добавлена в DOM:', {
+    id: modal.id,
+    display: getComputedStyle(modal).display,
+    visibility: getComputedStyle(modal).visibility,
+    zIndex: getComputedStyle(modal).zIndex
+  });
+
   modal.querySelectorAll('[data-vn-btn]').forEach(btnEl => {
     btnEl.addEventListener('click', async () => {
       const idx = Number(btnEl.getAttribute('data-vn-btn'));
@@ -101,7 +113,7 @@ window.showHelper = async function (options = {}) {
 
 // Показать окно "Что нового"
 window.openWhatsNewModal = (appName = 'Home DOCK', version = '', saveAfter = false) => {
-  window.showHelper({
+  return window.showHelper({
     contentFile: 'whats-new.html',
     title: `🚀 Что нового в ${appName}${version ? ` v${version}` : ''}`,
     artUrl: HELPER_ARTS.queenCatwalk,
@@ -112,7 +124,7 @@ window.openWhatsNewModal = (appName = 'Home DOCK', version = '', saveAfter = fal
 
 // Показать приветствие (и следом "Что нового")
 window.openWelcomeModal = (appName = 'Home DOCK', version = '', saveAfter = false) => {
-  window.showHelper({
+  return window.showHelper({
     contentFile: 'welcome.html',
     title: `👋 Добро пожаловать в ${appName}${version ? ` v${version}` : ''}`,
     artUrl: HELPER_ARTS.welcome,
@@ -121,7 +133,7 @@ window.openWelcomeModal = (appName = 'Home DOCK', version = '', saveAfter = fals
   });
 };
 
-// Сравнение версий вида "2.2.5" и "2.3.0" (вернет 1, если v1 > v2)
+// Сравнение версий вида "2.2.5" и "2.3.1" (вернет 1, если v1 > v2)
 function compareVersions(v1, v2) {
   const a = String(v1).replace(/^v/i, '').split('.').map(n => parseInt(n, 10) || 0);
   const b = String(v2).replace(/^v/i, '').split('.').map(n => parseInt(n, 10) || 0);
@@ -145,12 +157,18 @@ async function saveSeenVersion(version) {
 
     if (typeof window.saveTabData === 'function') {
       await window.saveTabData('settings.json', settings);
+    } else {
+      console.error('[Tutorial] window.saveTabData не найдена при попытке сохранить версию');
     }
-  } catch (e) { }
+  } catch (e) {
+    console.error('[Tutorial] Ошибка сохранения версии в settings.json:', e);
+  }
 }
 
 // Автозапуск при открытии программы
 document.addEventListener('DOMContentLoaded', async () => {
+  console.log('[Tutorial] DOMContentLoaded сработал, начинаем проверку версии...');
+
   let settings = {};
   let manifest = {};
 
@@ -160,24 +178,80 @@ document.addEventListener('DOMContentLoaded', async () => {
       fetch(`/settings.json?t=${ts}`),
       fetch(`/manifest.json?t=${ts}`)
     ]);
-    if (setRes.ok) settings = await setRes.json();
-    if (manRes.ok) manifest = await manRes.json();
-  } catch (e) { }
 
-  const currentVersion = String(manifest.version || '').trim();
-  const rawSaved = settings.lastSeenVersion;
-  const isFirstRun = rawSaved === false || rawSaved === null || rawSaved === undefined || String(rawSaved).trim() === '' || String(rawSaved).trim() === '0';
-  const appName = manifest.name || 'Home DOCK';
+    console.log('[Tutorial] HTTP статусы:', {
+      settings: setRes.status,
+      manifest: manRes.status
+    });
 
-  if (!currentVersion) return;
+    if (!setRes.ok) {
+      console.error('[Tutorial] Не удалось загрузить /settings.json:', setRes.status, setRes.statusText);
+    } else {
+      const setText = await setRes.text();
+      try {
+        settings = JSON.parse(setText);
+      } catch (parseErr) {
+        console.error('[Tutorial] Ошибка парсинга /settings.json:', parseErr, 'Сырой текст:', setText);
+      }
+    }
 
-  if (isFirstRun) {
-    window.openWelcomeModal(appName, currentVersion, true);
+    if (!manRes.ok) {
+      console.error('[Tutorial] Не удалось загрузить /manifest.json:', manRes.status, manRes.statusText);
+    } else {
+      const manText = await manRes.text();
+      try {
+        manifest = JSON.parse(manText);
+      } catch (parseErr) {
+        console.error('[Tutorial] Ошибка парсинга /manifest.json:', parseErr, 'Сырой текст:', manText);
+      }
+    }
+  } catch (netErr) {
+    console.error('[Tutorial] Сетевая ошибка при fetch:', netErr);
     return;
   }
 
-  // Показываем "Что нового", если версия в manifest.json новее, чем сохраненная в settings.json
-  if (compareVersions(currentVersion, String(rawSaved).trim()) > 0) {
-    window.openWhatsNewModal(appName, currentVersion, true);
+  console.log('[Tutorial] Распарсенные данные:', {
+    manifestVersion: manifest.version,
+    lastSeenVersion: settings.lastSeenVersion,
+    typeOfLastSeen: typeof settings.lastSeenVersion
+  });
+
+  const currentVersion = String(manifest.version || '').trim();
+  const rawSaved = settings.lastSeenVersion;
+  const appName = manifest.name || 'Home DOCK';
+
+  if (!currentVersion) {
+    console.warn('[Tutorial] ОСТАНОВКА: в manifest.json пустая или отсутствует version!', manifest);
+    return;
+  }
+
+  const isFirstRun =
+    rawSaved === false ||
+    rawSaved === null ||
+    rawSaved === undefined ||
+    String(rawSaved).trim() === '' ||
+    String(rawSaved).trim() === '0';
+
+  if (isFirstRun) {
+    console.log('[Tutorial] Определен первый запуск -> вызываем openWelcomeModal');
+    try {
+      await window.openWelcomeModal(appName, currentVersion, true);
+    } catch (modalErr) {
+      console.error('[Tutorial] Ошибка при открытии openWelcomeModal:', modalErr);
+    }
+    return;
+  }
+
+  const savedVersion = String(rawSaved).trim();
+  if (compareVersions(currentVersion, savedVersion) <= 0) {
+    console.log('[Tutorial] ОСТАНОВКА: версия актуальна или уже просмотрена:', { savedVersion, currentVersion });
+    return;
+  }
+
+  console.log('[Tutorial] Новая версия -> вызываем openWhatsNewModal:', { savedVersion, currentVersion });
+  try {
+    await window.openWhatsNewModal(appName, currentVersion, true);
+  } catch (modalErr) {
+    console.error('[Tutorial] Ошибка при открытии openWhatsNewModal:', modalErr);
   }
 });
