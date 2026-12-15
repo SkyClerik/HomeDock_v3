@@ -37,7 +37,7 @@ window.HubSettings = (() => {
     saveBtn.className = 'sidebar-mode-btn save';
     saveBtn.textContent = '💾 Сохранить';
 
-        saveBtn.onclick = async () => {
+    saveBtn.onclick = async () => {
       const editRows = Array.from(sidebarNav.querySelectorAll('.tab-edit-item'));
       const updatedList = editRows.map(row => ({
         id: row.dataset.tabId,
@@ -47,6 +47,9 @@ window.HubSettings = (() => {
       saveBtn.disabled = true;
       saveBtn.textContent = '...';
       if (statusText) statusText.textContent = 'Сохранение меню...';
+
+      // Просим все активные вкладки/скрипты поставить фоновые тики на паузу
+      window.dispatchEvent(new CustomEvent('tabs:reorder-pause', { detail: { paused: true } }));
 
       try {
         const res = await fetch('/api/save-tabs-order', {
@@ -94,8 +97,12 @@ window.HubSettings = (() => {
           text: 'Не удалось отправить запрос на сохранение. Проверьте, запущен ли сервер.',
           buttons: [{ text: 'Окей', variant: 'primary' }]
         });
+      } finally {
+        // Возвращаем фоновые тики вкладок в работу
+        window.dispatchEvent(new CustomEvent('tabs:reorder-pause', { detail: { paused: false } }));
       }
     };
+
 
     const cancelBtn = document.createElement('button');
     cancelBtn.className = 'sidebar-mode-btn';
