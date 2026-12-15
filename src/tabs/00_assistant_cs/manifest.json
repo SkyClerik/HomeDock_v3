@@ -1,8 +1,0 @@
-{
-  "id": "assistant_cs",
-  "name": "🤖 Ассистент (C#)",
-  "description": "Фоновый помощник с уведомлениями и статусом питомца",
-  "singleInstance": true,
-  "hasBg": true,
-  "tabVisible": false
-}
