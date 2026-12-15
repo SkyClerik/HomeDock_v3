@@ -21,6 +21,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -Command ^
   "Copy-Item $launcherExe \"$releaseDir\HomeDock.exe\" -Force; " ^
   "Copy-Item \"$root\src\*\" \"$targetApp\\\" -Recurse -Force -Exclude 'backups','settings.json'; " ^
   "Copy-Item $bridgeExe \"$targetApp\BrowserBridge.exe\" -Force; " ^
+  "$debugTab = Join-Path $targetApp 'tabs\15_debug'; if (Test-Path $debugTab) { Remove-Item $debugTab -Recurse -Force }; " ^
   "Write-Host '2/2 Отправка в GitHub (main + release)...' -ForegroundColor Cyan; " ^
   "$remoteUrl = git -C $root config --get remote.origin.url; " ^
   "git -C $root add .; " ^
