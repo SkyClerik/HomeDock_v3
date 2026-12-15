@@ -140,76 +140,22 @@ namespace HomeDockGlobal
     {
         public static Dictionary<string, ITabModule> RegisterModules()
         {
-            Dictionary<string, ITabModule> modules = new Dictionary<string, ITabModule>(StringComparer.OrdinalIgnoreCase);
-
-            List<string> scriptFiles = new List<string>();
-            CollectScriptFiles(AppContext.BaseDirectory, scriptFiles);
-
-            Assembly currentAssembly = Assembly.GetExecutingAssembly();
-            Type[] allTypes = currentAssembly.GetTypes();
+            var modules = new Dictionary<string, ITabModule>(StringComparer.OrdinalIgnoreCase);
             Type baseType = typeof(TabModuleBase);
 
-            for (int i = 0; i < allTypes.Length; i++)
+            foreach (Type t in Assembly.GetExecutingAssembly().GetTypes())
             {
-                Type t = allTypes[i];
-                if (!t.IsAbstract && baseType.IsAssignableFrom(t))
+                if (t.IsAbstract || !baseType.IsAssignableFrom(t))
+                    continue;
+
+                if (Activator.CreateInstance(t) is TabModuleBase module)
                 {
-                    object? instance = Activator.CreateInstance(t);
-                    TabModuleBase? module = instance as TabModuleBase;
-                    if (module != null)
-                    {
-                        string folderKey = FindFolderKeyForClass(t.Name, scriptFiles);
-                        module.SetAutoKey(folderKey);
-                        modules[module.ModuleKey] = module;
-                    }
+                    module.SetAutoKey(t.Name);
+                    modules[module.ModuleKey] = module;
                 }
             }
 
             return modules;
-        }
-
-        private static string FindFolderKeyForClass(string className, List<string> scriptFiles)
-        {
-            for (int i = 0; i < scriptFiles.Count; i++)
-            {
-                string content = File.ReadAllText(scriptFiles[i]);
-                if (content.Contains("class " + className))
-                {
-                    string[] parts = scriptFiles[i].Split(new[] { '\\', '/' }, StringSplitOptions.RemoveEmptyEntries);
-                    for (int j = parts.Length - 1; j >= 1; j--)
-                    {
-                        if (parts[j].Equals("scripts", StringComparison.OrdinalIgnoreCase))
-                        {
-                            return parts[j - 1];
-                        }
-                    }
-                }
-            }
-            return "module_" + className;
-        }
-
-        private static void CollectScriptFiles(string currentDir, List<string> resultFiles)
-        {
-            string dirName = Path.GetFileName(currentDir);
-            if (dirName.Equals("bin", StringComparison.OrdinalIgnoreCase) ||
-                dirName.Equals("obj", StringComparison.OrdinalIgnoreCase) ||
-                dirName.Equals("backups", StringComparison.OrdinalIgnoreCase) ||
-                dirName.StartsWith("."))
-            {
-                return;
-            }
-
-            if (dirName.Equals("scripts", StringComparison.OrdinalIgnoreCase))
-            {
-                resultFiles.AddRange(Directory.GetFiles(currentDir, "*.cs", SearchOption.AllDirectories));
-                return;
-            }
-
-            string[] subDirs = Directory.GetDirectories(currentDir);
-            for (int i = 0; i < subDirs.Length; i++)
-            {
-                CollectScriptFiles(subDirs[i], resultFiles);
-            }
         }
     }
 }

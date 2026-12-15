@@ -1,4 +1,5 @@
 window.CURRENT_TAB_DIR = '';
+window.CURRENT_CS_CLASS = null;
 const DOCK_TOAST_ERR_IMG = 'assets/assistant/d_error.webp';
 
 window.DockEvents = (() => {
@@ -279,6 +280,7 @@ document.addEventListener('DOMContentLoaded', () => {
     try {
       statusText.textContent = 'Загрузка...';
       window.CURRENT_TAB_DIR = tabObj.dir;
+      window.CURRENT_CS_CLASS = tabObj._manifest?.csClass || null;
       applyTabWallpaper(tabObj.dir);
 
       const response = await fetch(tabObj.file);
@@ -385,6 +387,7 @@ document.addEventListener('DOMContentLoaded', () => {
         }
 
         if (manifest.tabVisible !== false) {
+          tab._manifest = manifest;
           visibleTabs.push(tab);
         }
       }));
@@ -480,7 +483,9 @@ async function controlServer(action) {
 }
 
 window.runTabCSharp = async function (actionName, payloadObj = {}, explicitModuleKey = null) {
-  const moduleKey = explicitModuleKey || (window.CURRENT_TAB_DIR || '').split('/').pop();
+  const moduleKey = explicitModuleKey || window.CURRENT_CS_CLASS || (window.CURRENT_TAB_DIR || '').split('/').pop();
+  const basePayload = typeof payloadObj === 'string' ? JSON.parse(payloadObj || '{}') : (payloadObj || {});
+  const finalPayload = Object.assign({ tabDir: window.CURRENT_TAB_DIR }, basePayload);
 
   try {
     const response = await fetch('/api/tab-script', {
@@ -489,7 +494,7 @@ window.runTabCSharp = async function (actionName, payloadObj = {}, explicitModul
       body: JSON.stringify({
         moduleKey: moduleKey,
         action: actionName,
-        payloadJson: typeof payloadObj === 'string' ? payloadObj : JSON.stringify(payloadObj)
+        payloadJson: JSON.stringify(finalPayload)
       })
     });
 
@@ -514,7 +519,7 @@ window.mountCSharpUi = async function (actionName = 'init', extraPayload = {}, e
   const target = document.getElementById('tab-content');
   const formValues = {};
 
-  if (target && !explicitModuleKey) {
+  if (target) {
     const inputs = target.querySelectorAll('[data-cs-field]');
     for (let i = 0; i < inputs.length; i++) {
       const el = inputs[i];
