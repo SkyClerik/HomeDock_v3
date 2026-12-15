@@ -553,7 +553,44 @@ window.mountCSharpUi = async function (actionName = 'init', extraPayload = {}, e
     return false;
   }
 
+  // Запоминаем активное поле ввода и позицию курсора перед перерисовкой
+  let focusInfo = null;
+  const activeEl = document.activeElement;
+  if (activeEl && renderTarget.contains(activeEl) && (activeEl.tagName === 'INPUT' || activeEl.tagName === 'TEXTAREA')) {
+    const selector = activeEl.id
+      ? `#${CSS.escape(activeEl.id)}`
+      : activeEl.getAttribute('data-cs-field')
+        ? `[data-cs-field="${activeEl.getAttribute('data-cs-field')}"]`
+        : activeEl.getAttribute('data-cs-change')
+          ? `[data-cs-change="${activeEl.getAttribute('data-cs-change')}"]`
+          : null;
+
+    if (selector) {
+      focusInfo = {
+        selector,
+        value: activeEl.value,
+        start: activeEl.selectionStart,
+        end: activeEl.selectionEnd
+      };
+    }
+  }
+
   renderTarget.innerHTML = res.data.renderHtml;
+
+  // Восстанавливаем фокус, недопечатанный текст и курсор
+  if (focusInfo) {
+    const restored = renderTarget.querySelector(focusInfo.selector);
+    if (restored) {
+      if (actionName === 'OnTick' || actionName === 'init' || actionName === 'OnPoll') {
+        restored.value = focusInfo.value;
+      }
+      restored.focus();
+      if (typeof focusInfo.start === 'number' && typeof focusInfo.end === 'number') {
+        restored.setSelectionRange(focusInfo.start, focusInfo.end);
+      }
+    }
+  }
+
 
   const buttons = renderTarget.querySelectorAll('[data-cs-action]');
   for (let i = 0; i < buttons.length; i++) {
