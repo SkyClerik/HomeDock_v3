@@ -1,9 +1,0 @@
-{
-  "id": "pet_cs",
-  "name": "🐾 Питомец (C#)",
-  "description": "Полноценная RPG-игра на C# с матрицей инвентаря и заточкой",
-  "singleInstance": true,
-  "csClass": "PetGameModule",
-  "hasBg": false,
-  "tabVisible": true
-}

@@ -17,3 +17,5 @@ Release_Build/
 *.user
 *.suo
 *.cache
+
+publish_and_push.bat
