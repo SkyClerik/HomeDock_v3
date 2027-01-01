@@ -139,10 +139,16 @@ namespace HomeDockLauncher
             {
                 using var doc = JsonDocument.Parse(File.ReadAllText(settingsPath));
                 var r = doc.RootElement;
-                if (r.TryGetProperty("windowMode", out var wm) &&
+                if (r.TryGetProperty("launcher", out var launcher) && launcher.ValueKind == JsonValueKind.Object &&
+                    launcher.TryGetProperty("windowMode", out var wm) &&
                     Enum.TryParse<WindowDisplayMode>(wm.GetString(), true, out var parsedMode))
                 {
                     cfg.WindowMode = parsedMode;
+                }
+                else if (r.TryGetProperty("windowMode", out var wmFlat) &&
+                    Enum.TryParse<WindowDisplayMode>(wmFlat.GetString(), true, out var parsedFlat))
+                {
+                    cfg.WindowMode = parsedFlat;
                 }
             }
             catch { }
@@ -176,7 +182,14 @@ namespace HomeDockLauncher
                 ? JsonNode.Parse(File.ReadAllText(settingsPath))?.AsObject() ?? new JsonObject()
                 : new JsonObject();
 
-            rootObj["windowMode"] = cfg.WindowMode.ToString();
+            rootObj.Remove("windowMode");
+
+            if (rootObj["launcher"] is not JsonObject launcherObj)
+            {
+                launcherObj = new JsonObject();
+                rootObj["launcher"] = launcherObj;
+            }
+            launcherObj["windowMode"] = cfg.WindowMode.ToString();
 
             File.WriteAllText(settingsPath, rootObj.ToJsonString(jsonOpts));
         }

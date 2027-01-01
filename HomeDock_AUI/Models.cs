@@ -9,8 +9,8 @@ namespace HomeDockLauncher
 
     public sealed class LauncherSettings
     {
-        public string Host { get; set; } = "100.0.0.0";
-        public int Port { get; set; } = 8080;
+        public string Host { get; set; } = "127.0.0.1";
+        public int Port { get; set; } = 8686;
         public WindowDisplayMode WindowMode { get; set; } = WindowDisplayMode.TrayAndTaskbar;
         public string CustomSavePath { get; set; } = string.Empty;
     }
@@ -20,8 +20,8 @@ namespace HomeDockLauncher
     public string Name { get; set; } = "Home DOCK";
     public string Version { get; set; } = "0.0.0";
     public string Author { get; set; } = "SkyClerik";
-    public string Host { get; set; } = "100.0.0.0";
-    public int Port { get; set; } = 8080;
+    public string Host { get; set; } = "127.0.0.1";
+    public int Port { get; set; } = 8686;
     public string RunStatus { get; set; } = "user";
     public string Repository { get; set; } = "https://github.com/SkyClerik/HomeDock_v3";
     public string UpdateBranch { get; set; } = "release";

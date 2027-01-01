@@ -51,6 +51,10 @@ namespace HomeDockLauncher
         private ComboBox _cmbWindowMode = null!;
         private TextBox _txtSavePath = null!;
         private Button _btnSaveSettings = null!;
+        private Button _btnAutostart = null!;
+
+        private const string AutostartShortcutName = "HomeDock.lnk";
+        private const string AutostartDesktopName = "HomeDock.desktop";
 
         public override void Initialize()
         {
@@ -164,7 +168,7 @@ namespace HomeDockLauncher
                 Text = "Ожидание ответа от GitHub..."
             };
 
-            // Ряд 1: Проверка и установка обновлений
+            // Ряд 1: Обновления + автозагрузка
             var rowUpdates = new Grid
             {
                 ColumnDefinitions = new ColumnDefinitions("*,10,*"),
@@ -180,10 +184,15 @@ namespace HomeDockLauncher
             _btnInstallUpdate.Click += async (_, _) => await InstallUpdateAsync();
             Grid.SetColumn(_btnInstallUpdate, 2);
 
+            _btnAutostart = CreateButton("🚀 Автозагрузка", "#2A303C");
+            _btnAutostart.Click += (_, _) => ToggleAutostart();
+            Grid.SetColumn(_btnAutostart, 2);
+
             rowUpdates.Children.Add(_btnCheckUpdate);
             rowUpdates.Children.Add(_btnInstallUpdate);
+            rowUpdates.Children.Add(_btnAutostart);
 
-            // Ряд 2: Управление сервером и браузером
+            // Ряд 2: Сервер и браузер
             var rowServer = new Grid
             {
                 ColumnDefinitions = new ColumnDefinitions("*,10,*")
@@ -206,7 +215,7 @@ namespace HomeDockLauncher
             rowServer.Children.Add(_btnToggleServer);
             rowServer.Children.Add(_btnOpenBrowser);
 
-            // Ряд 3: Полный выход
+            // Ряд 3: Выход
             _btnExit = CreateButton("🚪 Выход (остановить всё)", "#991B1B");
             _btnExit.Click += async (_, _) => await ExitAppAsync();
 
@@ -224,9 +233,9 @@ namespace HomeDockLauncher
                 HorizontalAlignment = HorizontalAlignment.Stretch,
                 ItemsSource = new[]
                 {
-                    "Только трей (TrayOnly)",
-                    "Только панель задач (TaskbarOnly)",
-                    "И значок на панели, и трей (TrayAndTaskbar)"
+            "Только трей (TrayOnly)",
+            "Только панель задач (TaskbarOnly)",
+            "И значок на панели, и трей (TrayAndTaskbar)"
                 }
             };
 
@@ -273,6 +282,7 @@ namespace HomeDockLauncher
             root.Children.Add(lblSave);
             root.Children.Add(_txtSavePath);
             root.Children.Add(_btnSaveSettings);
+
             win.Content = root;
             win.Closing += async (_, e) =>
             {
@@ -290,12 +300,12 @@ namespace HomeDockLauncher
         }
         private async Task InitializeLauncherAsync()
         {
-            // При старте подчищаем остатки HomeDock_old, если вдруг остались
             _releaseMgr.CleanupOldVersion();
             _activeVersionDir = _releaseMgr.FindActiveAppDir() ?? string.Empty;
             if (!string.IsNullOrEmpty(_activeVersionDir))
                 _manifest = _releaseMgr.ReadManifest(_activeVersionDir);
             _settings = _releaseMgr.LoadUserSettings(_manifest);
+
             _cmbWindowMode.SelectedIndex = _settings.WindowMode switch
             {
                 WindowDisplayMode.TrayOnly => 0,
@@ -303,9 +313,15 @@ namespace HomeDockLauncher
                 _ => 2
             };
             _txtSavePath.Text = _settings.CustomSavePath;
+
             ApplyDisplayMode();
+
+            _btnAutostart.Content = IsAutostartEnabled()
+                ? "🚀 Убрать автозагрузку"
+                : "🚀 Автозагрузка";
+
             if (!string.IsNullOrEmpty(_activeVersionDir) &&
-            !string.Equals(_manifest.RunStatus, "blocked", StringComparison.OrdinalIgnoreCase))
+                !string.Equals(_manifest.RunStatus, "blocked", StringComparison.OrdinalIgnoreCase))
             {
                 StartBridgeServer();
                 _ = Task.Run(async () =>
@@ -324,12 +340,8 @@ namespace HomeDockLauncher
             {
                 _lblServerStatus.Text = "Версия заблокирована (blocked)";
             }
-            UpdateUiState();
 
-            string localManifestPath = Path.Combine(_activeVersionDir, "manifest.json");
-            _txtRawResponse.Text = File.Exists(localManifestPath)
-                ? File.ReadAllText(localManifestPath)
-                : "Ожидание ответа от GitHub...";
+            UpdateUiState();
             await CheckUpdatesAsync(silent: true);
         }
         private bool IsBridgeRunning()
@@ -490,15 +502,17 @@ namespace HomeDockLauncher
         {
             bool running = IsBridgeRunning();
             _lblServerStatus.Text = running
-            ? $"Сервер работает (http://{_settings.Host}:{_settings.Port}) | Версия: v{_manifest.Version}"
-            : $"Сервер остановлен | Версия: v{_manifest.Version}";
+                ? $"Сервер работает (http://{_settings.Host}:{_settings.Port}) | Версия: v{_manifest.Version}"
+                : $"Сервер остановлен | Версия: v{_manifest.Version}";
             _btnToggleServer.Content = running ? "⏹ Остановить сервер" : "▶️ Запустить сервер";
             _btnInstallUpdate.IsVisible = _hasUpdateAvailable;
+            _btnAutostart.IsVisible = !_hasUpdateAvailable;
         }
         private void ApplyDisplayMode()
         {
             if (_trayIcon != null)
                 _trayIcon.IsVisible = _settings.WindowMode is WindowDisplayMode.TrayOnly or WindowDisplayMode.TrayAndTaskbar;
+
             if (_settings.WindowMode == WindowDisplayMode.TrayOnly)
                 HideToTray();
             else
@@ -537,6 +551,149 @@ namespace HomeDockLauncher
                 }
             }
             catch { }
+        }
+
+        private static string GetAutostartShortcutPath()
+        {
+            if (OperatingSystem.IsWindows())
+            {
+                string startup = Environment.GetFolderPath(Environment.SpecialFolder.Startup);
+                return Path.Combine(startup, AutostartShortcutName);
+            }
+            // Linux: ~/.config/autostart/HomeDock.desktop
+            string home = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
+            return Path.Combine(home, ".config", "autostart", AutostartDesktopName);
+        }
+
+        private bool IsAutostartEnabled()
+        {
+            string path = GetAutostartShortcutPath();
+            if (!File.Exists(path)) return false;
+
+            string exePath = Environment.ProcessPath
+                ?? Path.Combine(AppContext.BaseDirectory, OperatingSystem.IsWindows() ? "HomeDock.exe" : "HomeDock");
+
+            if (OperatingSystem.IsWindows())
+                return ShortcutTargetsCurrentExe(path, exePath);
+
+            // Linux: проверяем, что .desktop содержит актуальный Exec=
+            try
+            {
+                foreach (var line in File.ReadLines(path))
+                {
+                    if (line.StartsWith("Exec=", StringComparison.Ordinal))
+                    {
+                        string exec = line["Exec=".Length..].Trim().Trim('"');
+                        return string.Equals(Path.GetFullPath(exec), Path.GetFullPath(exePath), StringComparison.OrdinalIgnoreCase);
+                    }
+                }
+            }
+            catch { }
+            return false;
+        }
+
+        private void ToggleAutostart()
+        {
+            try
+            {
+                string path = GetAutostartShortcutPath();
+                string exePath = Environment.ProcessPath
+                    ?? Path.Combine(AppContext.BaseDirectory, OperatingSystem.IsWindows() ? "HomeDock.exe" : "HomeDock");
+
+                bool exists = File.Exists(path);
+                bool current = exists && IsAutostartEnabled();
+
+                if (exists && current)
+                {
+                    File.Delete(path);
+                    _btnAutostart.Content = "🚀 Автозагрузка";
+                    _lblServerStatus.Text = "Удалено из автозагрузки";
+                    return;
+                }
+
+                if (exists)
+                    File.Delete(path);
+
+                if (OperatingSystem.IsWindows())
+                {
+                    string ps = $@"
+$ws = New-Object -ComObject WScript.Shell
+$sc = $ws.CreateShortcut('{path.Replace("'", "''")}')
+$sc.TargetPath = '{exePath.Replace("'", "''")}'
+$sc.WorkingDirectory = '{Path.GetDirectoryName(exePath)!.Replace("'", "''")}'
+$sc.IconLocation = '{exePath.Replace("'", "''")},0'
+$sc.Description = 'Home DOCK'
+$sc.Save()
+";
+                    var psi = new ProcessStartInfo
+                    {
+                        FileName = "powershell",
+                        Arguments = $"-NoProfile -ExecutionPolicy Bypass -Command \"{ps.Replace("\"", "\\\"")}\"",
+                        UseShellExecute = false,
+                        CreateNoWindow = true
+                    };
+                    using var proc = Process.Start(psi);
+                    proc?.WaitForExit(5000);
+                }
+                else
+                {
+                    // Linux: .desktop в ~/.config/autostart
+                    Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+                    string desktop = $@"[Desktop Entry]
+Type=Application
+Name=Home DOCK
+Comment=Home DOCK Launcher
+Exec=""{exePath}""
+Path={Path.GetDirectoryName(exePath)}
+Terminal=false
+X-GNOME-Autostart-enabled=true
+";
+                    File.WriteAllText(path, desktop);
+                }
+
+                if (File.Exists(path))
+                {
+                    _btnAutostart.Content = "🚀 Убрать автозагрузку";
+                    _lblServerStatus.Text = "Добавлено в автозагрузку";
+                }
+                else
+                {
+                    _lblServerStatus.Text = "Не удалось создать ярлык автозагрузки";
+                }
+            }
+            catch (Exception ex)
+            {
+                _lblServerStatus.Text = $"Ошибка автозагрузки: {ex.Message}";
+            }
+        }
+
+        private static bool ShortcutTargetsCurrentExe(string shortcutPath, string exePath)
+        {
+            try
+            {
+                string ps = $@"
+$ws = New-Object -ComObject WScript.Shell
+$sc = $ws.CreateShortcut('{shortcutPath.Replace("'", "''")}')
+Write-Output $sc.TargetPath
+";
+                var psi = new ProcessStartInfo
+                {
+                    FileName = "powershell",
+                    Arguments = $"-NoProfile -ExecutionPolicy Bypass -Command \"{ps.Replace("\"", "\\\"")}\"",
+                    RedirectStandardOutput = true,
+                    UseShellExecute = false,
+                    CreateNoWindow = true
+                };
+                using var proc = Process.Start(psi);
+                if (proc == null) return false;
+                string target = proc.StandardOutput.ReadToEnd().Trim();
+                proc.WaitForExit(3000);
+                return string.Equals(Path.GetFullPath(target), Path.GetFullPath(exePath), StringComparison.OrdinalIgnoreCase);
+            }
+            catch
+            {
+                return false;
+            }
         }
         private async Task<bool> WaitForServerAsync(int timeoutMs = 10000)
         {
