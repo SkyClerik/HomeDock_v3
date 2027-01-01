@@ -41,9 +41,13 @@
 1. Скачайте ZIP архив из ветки release или этой кнопкой.
 
 <p align="center">
-  <a href="https://github.com/SkyClerik/HomeDock_v3/archive/refs/heads/release.zip">
-    <img src="https://img.shields.io/badge/Скачать_HomeDock_v3-ZIP_(release)-2ea44f?style=for-the-badge&logo=github"
-    alt="Скачать HomeDock v3">
+  <a href="https://github.com/SkyClerik/HomeDock_v3/archive/refs/heads/Release_Build_Windows.zip">
+    <img src="https://img.shields.io/badge/Скачать_HomeDock_v3-Windows_(ZIP)-2ea44f?style=for-the-badge&logo=github"
+    alt="Скачать HomeDock v3 для Windows">
+  </a>
+  <a href="https://github.com/SkyClerik/HomeDock_v3/archive/refs/heads/Release_Build_Linux.zip">
+    <img src="https://img.shields.io/badge/Скачать_HomeDock_v3-Linux_(ZIP)-2ea44f?style=for-the-badge&logo=github&logoColor=white"
+    alt="Скачать HomeDock v3 для Linux">
   </a>
 </p>
 

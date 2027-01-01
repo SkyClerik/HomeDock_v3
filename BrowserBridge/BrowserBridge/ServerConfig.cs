@@ -139,19 +139,6 @@ namespace HomeDockServer
             }
 
             EnsureUserSettingsFile();
-            try
-            {
-                using JsonDocument doc = JsonDocument.Parse(File.ReadAllText(SaveSettingsPath));
-                if (doc.RootElement.TryGetProperty("server", out var srv) && srv.ValueKind == JsonValueKind.Object)
-                {
-                    if (srv.TryGetProperty("host", out var h) && !string.IsNullOrWhiteSpace(h.GetString()))
-                        Host = h.GetString()!.Trim();
-
-                    if (srv.TryGetProperty("port", out var p))
-                        TryApplyPort(p);
-                }
-            }
-            catch { }
         }
 
         private static void EnsureUserSettingsFile()
@@ -163,11 +150,6 @@ namespace HomeDockServer
             {
                 ["theme"] = "styles-ubuntu.css",
                 ["lastSeenVersion"] = false,
-                ["server"] = new JsonObject
-                {
-                    ["host"] = Host,
-                    ["port"] = Port
-                },
                 ["launcher"] = new JsonObject
                 {
                     ["windowMode"] = "TrayAndTaskbar",

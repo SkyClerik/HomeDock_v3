@@ -6,8 +6,8 @@ __pycache__/
 src/backups/
 src/tabs/*/data.json
 src/tabs/*/wallpapers/
-Release_Build/
 **/.temp/
+.build_logs/
 
 # Visual Studio & .NET / C# build & publish artifacts
 .vs/
@@ -18,4 +18,14 @@ Release_Build/
 *.suo
 *.cache
 
+# Release build folders (пушатся в отдельные ветки, не в main)
+Release_Build/
+Release_Build_Linux/
+Release_Build_Windows/
+
+# Old build/push scripts
 publish_and_push.bat
+
+# Local push helper (не нужен в main, если не хочешь)
+push_releases.bat
+build_all_releases.sh

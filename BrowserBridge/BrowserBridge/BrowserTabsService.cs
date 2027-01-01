@@ -1,10 +1,6 @@
 ﻿using HomeDockServer;
 using System.Buffers.Binary;
-using System.Collections.Generic;
 using System.Diagnostics;
-using System.IO;
-using System.Net.Http;
-using System.Runtime.InteropServices;
 using System.Text;
 using System.Text.Json;
 
@@ -14,19 +10,9 @@ public sealed class BrowserTabsService
 {
     private static readonly HttpClient Http = new() { Timeout = TimeSpan.FromSeconds(1) };
 
-    // Кэш собранных вкладок для Opera после перезапуска
     private static readonly object _cacheLock = new();
     private static List<BrowserTabInfo>? _cachedOperaTabs;
     private static bool _isOperaCaptureRunning;
-
-    [DllImport("ntdll.dll")]
-    private static extern uint RtlDecompressBuffer(
-        ushort CompressionFormat,
-        byte[] UncompressedBuffer,
-        int UncompressedBufferSize,
-        byte[] CompressedBuffer,
-        int CompressedBufferSize,
-        out int FinalUncompressedSize);
 
     public async Task<List<BrowserTabInfo>> GetOpenBrowserTabsAsync(string? userAgent = null)
     {
@@ -53,18 +39,27 @@ public sealed class BrowserTabsService
         }
 
         string ua = userAgent ?? "";
-        bool isOpera = ua.Contains("OPR/", StringComparison.OrdinalIgnoreCase) || ua.Contains("Opera", StringComparison.OrdinalIgnoreCase);
-        bool isYandex = ua.Contains("YaBrowser", StringComparison.OrdinalIgnoreCase);
+        bool isOpera   = ua.Contains("OPR/", StringComparison.OrdinalIgnoreCase) || ua.Contains("Opera", StringComparison.OrdinalIgnoreCase);
+        bool isYandex  = ua.Contains("YaBrowser", StringComparison.OrdinalIgnoreCase);
         bool isFirefox = ua.Contains("Firefox", StringComparison.OrdinalIgnoreCase);
-        bool isEdge = ua.Contains("Edg/", StringComparison.OrdinalIgnoreCase);
+        bool isEdge    = ua.Contains("Edg/", StringComparison.OrdinalIgnoreCase);
 
-        string localApp = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
-        string roamApp = Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData);
+        string localApp, roamApp;
+        if (OperatingSystem.IsWindows())
+        {
+            localApp = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
+            roamApp  = Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData);
+        }
+        else
+        {
+            string home = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
+            localApp = Path.Combine(home, ".local", "share");
+            roamApp  = Path.Combine(home, ".config");
+        }
 
         // 1. Opera / Opera GX
         if (isOpera)
         {
-            // Проверяем, не лежат ли в кэше уже собранные после перезапуска вкладки
             lock (_cacheLock)
             {
                 if (_cachedOperaTabs != null)
@@ -73,8 +68,6 @@ public sealed class BrowserTabsService
                     _cachedOperaTabs = null;
                     return result;
                 }
-
-                // Если сбор уже идет в фоне, просто ждем
                 if (_isOperaCaptureRunning)
                     return result;
             }
@@ -83,16 +76,12 @@ public sealed class BrowserTabsService
             {
                 lock (_cacheLock) { _isOperaCaptureRunning = true; }
 
-                // Запускаем в независимом фоновом потоке, чтобы закрытие браузера не оборвало задачу
                 _ = Task.Run(async () =>
                 {
                     try
                     {
                         var captured = await CaptureOperaTabsViaCdpAsync(roamApp);
-                        lock (_cacheLock)
-                        {
-                            _cachedOperaTabs = captured;
-                        }
+                        lock (_cacheLock) { _cachedOperaTabs = captured; }
                     }
                     finally
                     {
@@ -106,21 +95,21 @@ public sealed class BrowserTabsService
         // 2. Яндекс Браузер
         if (isYandex && Process.GetProcessesByName("browser").Length > 0)
         {
-            ReadLatestChromiumTabs(Path.Combine(localApp, "Yandex", "YandexBrowser", "User Data"), AddTab);
+            ReadLatestChromiumTabs(GetChromiumUserDataDir(localApp, roamApp, "yandex"), AddTab);
             return result;
         }
 
         // 3. Microsoft Edge
         if (isEdge && Process.GetProcessesByName("msedge").Length > 0)
         {
-            ReadLatestChromiumTabs(Path.Combine(localApp, "Microsoft", "Edge", "User Data"), AddTab);
+            ReadLatestChromiumTabs(GetChromiumUserDataDir(localApp, roamApp, "edge"), AddTab);
             return result;
         }
 
         // 4. Mozilla Firefox
         if (isFirefox && Process.GetProcessesByName("firefox").Length > 0)
         {
-            string ffProfiles = Path.Combine(roamApp, "Mozilla", "Firefox", "Profiles");
+            string ffProfiles = GetFirefoxProfilesDir(roamApp);
             if (Directory.Exists(ffProfiles))
             {
                 try
@@ -142,16 +131,64 @@ public sealed class BrowserTabsService
             return result;
         }
 
-        // 5. Google Chrome / Brave / Vivaldi
+        // 5. Chrome / Brave / Vivaldi
         if (Process.GetProcessesByName("chrome").Length > 0)
-            ReadLatestChromiumTabs(Path.Combine(localApp, "Google", "Chrome", "User Data"), AddTab);
+            ReadLatestChromiumTabs(GetChromiumUserDataDir(localApp, roamApp, "chrome"), AddTab);
         if (Process.GetProcessesByName("brave").Length > 0)
-            ReadLatestChromiumTabs(Path.Combine(localApp, "BraveSoftware", "Brave-Browser", "User Data"), AddTab);
+            ReadLatestChromiumTabs(GetChromiumUserDataDir(localApp, roamApp, "brave"), AddTab);
         if (Process.GetProcessesByName("vivaldi").Length > 0)
-            ReadLatestChromiumTabs(Path.Combine(localApp, "Vivaldi", "User Data"), AddTab);
+            ReadLatestChromiumTabs(GetChromiumUserDataDir(localApp, roamApp, "vivaldi"), AddTab);
 
         return result;
     }
+
+    // ---------- Хелперы путей (Windows / Linux) ----------
+
+    private static string GetChromiumUserDataDir(string localApp, string roamApp, string browser)
+    {
+        if (OperatingSystem.IsWindows())
+        {
+            return browser switch
+            {
+                "yandex"  => Path.Combine(localApp, "Yandex", "YandexBrowser", "User Data"),
+                "edge"    => Path.Combine(localApp, "Microsoft", "Edge", "User Data"),
+                "chrome"  => Path.Combine(localApp, "Google", "Chrome", "User Data"),
+                "brave"   => Path.Combine(localApp, "BraveSoftware", "Brave-Browser", "User Data"),
+                "vivaldi" => Path.Combine(localApp, "Vivaldi", "User Data"),
+                _ => ""
+            };
+        }
+        // Linux: профиль лежит в ~/.config/<name>
+        return browser switch
+        {
+            "yandex"  => Path.Combine(roamApp, "yandex-browser"),
+            "edge"    => Path.Combine(roamApp, "microsoft-edge"),
+            "chrome"  => Path.Combine(roamApp, "google-chrome"),
+            "brave"   => Path.Combine(roamApp, "BraveSoftware", "Brave-Browser"),
+            "vivaldi" => Path.Combine(roamApp, "vivaldi"),
+            _ => ""
+        };
+    }
+
+    private static string GetFirefoxProfilesDir(string roamApp)
+    {
+        if (OperatingSystem.IsWindows())
+            return Path.Combine(roamApp, "Mozilla", "Firefox", "Profiles");
+        return Path.Combine(roamApp, "mozilla", "firefox");
+    }
+
+    private static string GetOperaUserDataDir(string roamApp, bool isGx)
+    {
+        if (OperatingSystem.IsWindows())
+            return isGx
+                ? Path.Combine(roamApp, "Opera Software", "Opera GX Stable")
+                : Path.Combine(roamApp, "Opera Software", "Opera Stable");
+        return isGx
+            ? Path.Combine(roamApp, "opera-gx")
+            : Path.Combine(roamApp, "opera");
+    }
+
+    // ---------- Opera через CDP ----------
 
     private static async Task<List<BrowserTabInfo>> CaptureOperaTabsViaCdpAsync(string roamApp)
     {
@@ -165,7 +202,6 @@ public sealed class BrowserTabsService
                 string? path = p.MainModule?.FileName;
                 if (!string.IsNullOrEmpty(path) && File.Exists(path))
                 {
-                    // Если это внутренний exe из папки версии (например ...\Opera GX\128.0.1.2\opera.exe), берем корневой лаунчер
                     string? parentDir = Directory.GetParent(Path.GetDirectoryName(path)!)?.FullName;
                     string? rootLauncher = parentDir != null ? Path.Combine(parentDir, "opera.exe") : null;
                     operaExe = (!string.IsNullOrEmpty(rootLauncher) && File.Exists(rootLauncher)) ? rootLauncher : path;
@@ -178,21 +214,17 @@ public sealed class BrowserTabsService
         if (string.IsNullOrEmpty(operaExe))
             return captured;
 
-        string userDataDir = operaExe.Contains("Opera GX", StringComparison.OrdinalIgnoreCase)
-            ? Path.Combine(roamApp, "Opera Software", "Opera GX Stable")
-            : Path.Combine(roamApp, "Opera Software", "Opera Stable");
+        bool isGx = operaExe.Contains("Opera GX", StringComparison.OrdinalIgnoreCase)
+                 || operaExe.Contains("opera-gx", StringComparison.OrdinalIgnoreCase);
+        string userDataDir = GetOperaUserDataDir(roamApp, isGx);
 
         string tempDebugDir = Path.Combine(Path.GetTempPath(), "HomeDock_OperaDebug");
 
         await Task.Delay(400);
 
-        // 1. Мягко закрываем Opera, чтобы она сбросила свежую сессию на диск
         await CloseProcessesGracefullyAsync("opera");
-
-        // 2. Копируем сессию во временный профиль (Chromium блокирует порт 9222 на основном профиле)
         CopyOperaSessionFiles(userDataDir, tempDebugDir);
 
-        // 3. Запускаем дебаг-Opera на временном профиле
         Process.Start(new ProcessStartInfo
         {
             FileName = operaExe,
@@ -201,8 +233,7 @@ public sealed class BrowserTabsService
             UseShellExecute = true
         });
 
-        // 4. Опрашиваем 127.0.0.1:9222/json (до 10 секунд)
-        string cdpEndpoint = "http://" + "127.0.0.1:9222/json";
+        string cdpEndpoint = "http://127.0.0.1:9222/json";
         for (int i = 0; i < 20; i++)
         {
             await Task.Delay(500);
@@ -212,21 +243,18 @@ public sealed class BrowserTabsService
                 using var doc = JsonDocument.Parse(json);
                 foreach (var el in doc.RootElement.EnumerateArray())
                 {
-                    string? type = el.TryGetProperty("type", out var tp) ? tp.GetString() : null;
-                    string? url = el.TryGetProperty("url", out var up) ? up.GetString() : null;
+                    string? type  = el.TryGetProperty("type",  out var tp)  ? tp.GetString()  : null;
+                    string? url   = el.TryGetProperty("url",   out var up)  ? up.GetString()  : null;
                     string? title = el.TryGetProperty("title", out var tlp) ? tlp.GetString() : url;
 
                     if (type == "page" && !string.IsNullOrEmpty(url))
-                    {
                         captured.Add(new BrowserTabInfo(title ?? url, url));
-                    }
                 }
                 if (captured.Count > 0) break;
             }
             catch { }
         }
 
-        // 5. Закрываем отладочную Opera, чистим временную папку и запускаем обычную Opera
         await CloseProcessesGracefullyAsync("opera");
         try { if (Directory.Exists(tempDebugDir)) Directory.Delete(tempDebugDir, true); } catch { }
 
@@ -255,7 +283,6 @@ public sealed class BrowserTabsService
                     File.Copy(srcFile, Path.Combine(targetDir, fileName), true);
             }
 
-            // Копируем папку Sessions (может лежать в корне профиля или в Default)
             foreach (string sub in new[] { "", "Default" })
             {
                 string srcSessions = string.IsNullOrEmpty(sub)
@@ -305,6 +332,8 @@ public sealed class BrowserTabsService
         await Task.Delay(400);
     }
 
+    // ---------- Chromium Tabs ----------
+
     private static void ReadLatestChromiumTabs(string baseDir, Action<string?, string?> addTab)
     {
         if (!Directory.Exists(baseDir)) return;
@@ -324,6 +353,7 @@ public sealed class BrowserTabsService
         }
         catch { }
     }
+
     private static List<BrowserTabInfo> ParseChromiumTabsFile(string path)
     {
         byte[] data;
@@ -384,9 +414,7 @@ public sealed class BrowserTabsService
                     if (url.StartsWith("http://") || url.StartsWith("https://"))
                     {
                         if (!tabsById.TryGetValue(tabId, out var existing) || navIndex >= existing.Index)
-                        {
                             tabsById[tabId] = (navIndex, new BrowserTabInfo(title, url));
-                        }
                     }
                 }
                 catch { }
@@ -399,10 +427,13 @@ public sealed class BrowserTabsService
             }
         }
         return tabsById
-        .Where(kv => validTabIds.Count == 0 || validTabIds.Contains(kv.Key))
-        .Select(kv => kv.Value.Info)
-        .ToList();
+            .Where(kv => validTabIds.Count == 0 || validTabIds.Contains(kv.Key))
+            .Select(kv => kv.Value.Info)
+            .ToList();
     }
+
+    // ---------- Firefox (mozLz40 / LZ4 block) ----------
+
     private static List<BrowserTabInfo> ParseFirefoxJsonLz4(string path)
     {
         var list = new List<BrowserTabInfo>();
@@ -414,13 +445,20 @@ public sealed class BrowserTabsService
         }
         if (fileBytes.Length < 12 || Encoding.ASCII.GetString(fileBytes, 0, 7) != "mozLz40")
             return list;
+
         int uncompSize = BinaryPrimitives.ReadInt32LittleEndian(fileBytes.AsSpan(8, 4));
         if (uncompSize <= 0 || uncompSize > 50_000_000) return list;
+
         byte[] compressed = fileBytes.AsSpan(12).ToArray();
         byte[] uncompressed = new byte[uncompSize];
-        uint status = RtlDecompressBuffer(0x0104, uncompressed, uncompSize, compressed, compressed.Length, out int finalSize);
-        if (status != 0 || finalSize <= 0) return list;
-        using var doc = JsonDocument.Parse(uncompressed.AsMemory(0, finalSize));
+
+        int decoded = K4os.Compression.LZ4.LZ4Codec.Decode(
+            compressed, 0, compressed.Length,
+            uncompressed, 0, uncompSize);
+
+        if (decoded <= 0) return list;
+
+        using var doc = JsonDocument.Parse(uncompressed.AsMemory(0, decoded));
         if (doc.RootElement.TryGetProperty("windows", out var windows))
         {
             foreach (var win in windows.EnumerateArray())
